@@ -1,90 +1,82 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Zeriyn's Challenge List</title>
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZCL — Zeriyn's Challenge List</title>
 
-        <link rel="icon" href="./list_icon.png" />
+    <link rel="icon" href="./list_icon.png" />
 
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
-        <link
-            href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@500;700&display=swap"
-            rel="stylesheet"
-        />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@500;700&display=swap"
+        rel="stylesheet"
+    />
 
-        <!-- Stylesheets -->
-        <link rel="stylesheet" href="./css/reset.css" />
-        <link rel="stylesheet" href="./css/typography.css" />
-        <link rel="stylesheet" href="./css/main.css" />
-        <link rel="stylesheet" href="./css/pages/list.css" />
-        <link rel="stylesheet" href="./css/pages/leaderboard.css" />
-        <link rel="stylesheet" href="./css/pages/roulette.css" />
-        <link rel="stylesheet" href="./css/components/nav.css" />
-        <link rel="stylesheet" href="./css/components/btn.css" />
-        <link rel="stylesheet" href="./css/components/tabs.css" />
+    <link rel="stylesheet" href="./css/reset.css" />
+    <link rel="stylesheet" href="./css/typography.css" />
+    <link rel="stylesheet" href="./css/main.css" />
+    <link rel="stylesheet" href="./css/pages/list.css" />
+    <link rel="stylesheet" href="./css/pages/leaderboard.css" />
+    <link rel="stylesheet" href="./css/pages/roulette.css" />
+    <link rel="stylesheet" href="./css/components/nav.css" />
+    <link rel="stylesheet" href="./css/components/btn.css" />
+    <link rel="stylesheet" href="./css/components/tabs.css" />
 
-        <!-- Vue -->
-        <script src="https://unpkg.com/vue@3.2.31/dist/vue.global.js"></script>
-        <script src="https://unpkg.com/vue-router@4.0.14/dist/vue-router.global.prod.js"></script>
+    <script src="https://unpkg.com/vue@3.2.31/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/vue-router@4.0.14/dist/vue-router.global.prod.js"></script>
+    <script type="module" src="./js/main.js"></script>
+</head>
 
-        <!-- Main JavaScript -->
-        <script type="module" src="./js/main.js"></script>
-    </head>
+<body id="app">
+    <header :class="{ dark: store.dark }">
+        <div class="logo">
+            <h2>ZCL — Zeriyn's Challenge List</h2>
+            <p>v1.0.0</p>
+        </div>
 
-    <body id="app">
-        <header :class="{ dark: store.dark }">
-            <div class="logo">
-                <h2>ZCL — Zeriyn's Challenge List</h2>
-                <p>v1.0.0</p>
+        <nav class="nav">
+            <router-link class="nav__tab" to="/">
+                <span class="type-label-lg">List</span>
+            </router-link>
+
+            <router-link class="nav__tab" to="/leaderboard">
+                <span class="type-label-lg">Leaderboard</span>
+            </router-link>
+
+            <router-link class="nav__tab" to="/roulette">
+                <span class="type-label-lg">Roulette</span>
+            </router-link>
+
+            <div class="nav__actions">
+                <button
+                    class="nav__icon"
+                    @click.prevent="store.toggleDark()"
+                >
+                    <img
+                        :src="store.dark ? './assets/light.svg' : './assets/dark.svg'"
+                        alt=""
+                    />
+                </button>
+
+                <a class="nav__icon" href="#">
+                    <img src="./assets/discord.svg" alt="Discord Logo" />
+                </a>
+
+                <a
+                    class="nav__cta type-label-lg"
+                    href="#"
+                    target="_blank"
+                >
+                    Submit Record
+                </a>
             </div>
+        </nav>
+    </header>
 
-            <nav class="nav">
-                <router-link class="nav__tab" to="/">
-                    <span class="type-label-lg">List</span>
-                </router-link>
-
-                <router-link class="nav__tab" to="/leaderboard">
-                    <span class="type-label-lg">Leaderboard</span>
-                </router-link>
-
-                <router-link class="nav__tab" to="/roulette">
-                    <span class="type-label-lg">Roulette</span>
-                </router-link>
-
-                <div class="nav__actions">
-                    <button
-                        class="nav__icon"
-                        @click.prevent="store.toggleDark()"
-                    >
-                        <img
-                            :src="store.dark ? './assets/light.svg' : './assets/dark.svg'"
-                            alt="Toggle theme"
-                        />
-                    </button>
-
-                    <!-- Discord invite -->
-                    <a class="nav__icon" href="#">
-                        <img src="./assets/discord.svg" alt="Discord Logo" />
-                    </a>
-
-                    <!-- Record submission -->
-                    <a
-                        class="nav__cta type-label-lg"
-                        href="#"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        Submit Record
-                    </a>
-                </div>
-            </nav>
-        </header>
-
-        <router-view :class="{ dark: store.dark }"></router-view>
-    </body>
+    <router-view :class="{ dark: store.dark }"></router-view>
+</body>
 </html>
-```
