@@ -346,55 +346,121 @@ export default {
                 supabase.from('record_submissions').select('*').eq('status', 'approved').order('submitted_at', { ascending: false }),
                 supabase.from('level_submissions').select('*').eq('status', 'approved').order('submitted_at', { ascending: true }),
                 supabase.from('zcl_bans').select('*').order('created_at', { ascending: false }),
-                supabase.from('zcl_site_settings').select('list_initialized').eq('id', true).maybeSingle(),
+                supabase.from('zcl_site_settings').select('list_initialized, list_sync_v2_done').eq('id', true).maybeSingle(),
                 fetchSiteSettings(),
             ]);
             for (const result of [levelsResult, managedRecordsResult, approvedRecordsResult, approvedLevelsResult, bansResult, listStateResult]) {
-                if (result.error) throw new Error('Staff-management database setup is incomplete. Run the staff-management and member-accounts SQL migrations in your Supabase SQL Editor. Details: ' + result.error.message);
+                if (result.error) throw new Error('Staff-management database setup is incomplete. Run the latest list/profile fix migration in your Supabase SQL Editor. Details: ' + result.error.message);
             }
 
             this.listImported = listStateResult.data?.list_initialized === true;
+            const approvedLevels = (approvedLevelsResult.data || []).filter((item) => item.removed_from_list !== true);
+
             if (this.listImported) {
                 let managedLevels = levelsResult.data || [];
-                const existingIds = new Set(managedLevels.map((level) => String(level.level_id)));
-                const existingNames = new Set(managedLevels.map((level) => String(level.name || '').trim().toLowerCase()));
-                const missingApprovedLevels = (approvedLevelsResult.data || []).filter((item) => {
+                const seenIds = new Set(managedLevels.map((level) => String(level.level_id)));
+                const seenNames = new Set(managedLevels.map((level) => String(level.name || '').trim().toLowerCase()));
+                const additions = [];
+
+                // Repair old partial imports exactly once. After this migration flag is
+                // set, deleted bundled levels will not be silently re-created.
+                if (listStateResult.data?.list_sync_v2_done !== true) {
+                    const bundled = await fetchStaticList();
+                    for (const [level] of (bundled || [])) {
+                        if (!level) continue;
+                        const id = String(level.id || '');
+                        const name = String(level.name || '').trim().toLowerCase();
+                        if (!id || !name || seenIds.has(id) || seenNames.has(name)) continue;
+                        additions.push({
+                            level_id: id,
+                            name: level.name,
+                            author: level.author || '',
+                            creators: Array.isArray(level.creators) ? level.creators : [],
+                            verifier: level.verifier || '',
+                            verification_url: level.verification || '',
+                            showcase_url: level.showcase || null,
+                            percent_to_qualify: Number(level.percentToQualify || 100),
+                            password: level.password || '',
+                            is_legacy: false,
+                        });
+                        seenIds.add(id);
+                        seenNames.add(name);
+                    }
+                }
+
+                // Any approved level not yet transferred to the editable list is
+                // appended automatically (unless staff deliberately removed it).
+                for (const item of approvedLevels) {
                     const id = String(item.level_id || '');
                     const name = String(item.level_name || '').trim().toLowerCase();
-                    return id && name && !existingIds.has(id) && !existingNames.has(name);
-                });
-
-                if (missingApprovedLevels.length) {
-                    const nextRank = Math.max(0, ...managedLevels.map((level) => Number(level.rank || 0)));
-                    const rows = missingApprovedLevels.map((item, index) => ({
-                        rank: nextRank + index + 1,
-                        level_id: String(item.level_id),
+                    if (!id || !name || seenIds.has(id) || seenNames.has(name)) continue;
+                    additions.push({
+                        level_id: id,
                         name: item.level_name,
                         author: item.author || '',
-                        creators: Array.isArray(item.creators) ? item.creators : String(item.creators || '').split(',').map((name) => name.trim()).filter(Boolean),
+                        creators: Array.isArray(item.creators) ? item.creators : String(item.creators || '').split(',').map((value) => value.trim()).filter(Boolean),
                         verifier: item.verifier || '',
                         verification_url: item.verification_url || '',
                         showcase_url: null,
                         percent_to_qualify: Number(item.percent_to_qualify || 100),
                         password: item.password || '',
                         is_legacy: false,
-                    }));
-                    const inserted = await supabase.from('zcl_list_entries').insert(rows);
-                    if (inserted.error) throw new Error('Could not add approved levels to the public list: ' + inserted.error.message);
+                    });
+                    seenIds.add(id);
+                    seenNames.add(name);
+                }
+
+                if (additions.length) {
+                    const nextRank = Math.max(0, ...managedLevels.map((level) => Number(level.rank || 0)));
+                    const inserted = await supabase.from('zcl_list_entries').insert(
+                        additions.map((level, index) => ({ ...level, rank: nextRank + index + 1 }))
+                    );
+                    if (inserted.error) throw new Error('Could not sync levels into the editable list: ' + inserted.error.message);
                     const refreshed = await supabase.from('zcl_list_entries').select('*').order('rank', { ascending: true });
                     if (refreshed.error) throw refreshed.error;
                     managedLevels = refreshed.data || [];
                 }
+
+                if (listStateResult.data?.list_sync_v2_done !== true) {
+                    const state = await supabase.from('zcl_site_settings').upsert({
+                        id: true,
+                        list_initialized: true,
+                        list_sync_v2_done: true,
+                        updated_at: new Date().toISOString(),
+                    });
+                    if (state.error) throw state.error;
+                }
                 this.levels = managedLevels;
             } else {
                 const bundled = await fetchStaticList();
-                this.levels = (bundled || []).filter(([level]) => level).map(([level], index) => ({
+                const displayLevels = (bundled || []).filter(([level]) => level).map(([level], index) => ({
                     id: null, rank: index + 1, level_id: String(level.id), name: level.name,
                     author: level.author || '', creators: level.creators || [], verifier: level.verifier || '',
                     verification_url: level.verification || '', showcase_url: level.showcase || '',
                     percent_to_qualify: Number(level.percentToQualify || 100), password: level.password || '',
                     is_legacy: false,
                 }));
+                const seenIds = new Set(displayLevels.map((level) => String(level.level_id)));
+                const seenNames = new Set(displayLevels.map((level) => String(level.name).trim().toLowerCase()));
+                for (const item of approvedLevels) {
+                    const id = String(item.level_id || '');
+                    const name = String(item.level_name || '').trim().toLowerCase();
+                    if (!id || !name || seenIds.has(id) || seenNames.has(name)) continue;
+                    displayLevels.push({
+                        id: null, rank: displayLevels.length + 1, level_id: id, name: item.level_name,
+                        author: item.author || '',
+                        creators: Array.isArray(item.creators) ? item.creators : String(item.creators || '').split(',').map((value) => value.trim()).filter(Boolean),
+                        verifier: item.verifier || '',
+                        verification_url: item.verification_url || '',
+                        showcase_url: '',
+                        percent_to_qualify: Number(item.percent_to_qualify || 100),
+                        password: item.password || '',
+                        is_legacy: false,
+                    });
+                    seenIds.add(id);
+                    seenNames.add(name);
+                }
+                this.levels = displayLevels;
             }
 
             const managed = (managedRecordsResult.data || []).map((record) => ({ ...record, source: 'staff_record' }));
@@ -419,72 +485,102 @@ export default {
             this.busy = true;
             this.setMessage('');
             try {
-                const existing = await supabase.from('zcl_list_entries').select('id').limit(1);
-                if (existing.error) throw existing.error;
-                if (existing.data && existing.data.length) {
-                    const state = await supabase.from('zcl_site_settings').upsert({
-                        id: true, list_initialized: true, updated_at: new Date().toISOString(),
-                    });
-                    if (state.error) throw state.error;
-                    await this.loadManagement();
-                    this.setMessage('Found an existing managed list and enabled the editor.');
-                    return true;
-                }
-
-                const [staticEntries, approvedLevelsResult] = await Promise.all([
+                const [existingResult, staticEntries, approvedLevelsResult] = await Promise.all([
+                    supabase.from('zcl_list_entries').select('*').order('rank', { ascending: true }),
                     fetchStaticList(),
                     supabase.from('level_submissions').select('*').eq('status', 'approved').order('submitted_at', { ascending: true }),
                 ]);
+                if (existingResult.error) throw existingResult.error;
                 if (approvedLevelsResult.error) throw approvedLevelsResult.error;
-                const valid = staticEntries.filter(([level]) => level).map(([level]) => ({
-                    level_id: String(level.id), name: level.name, author: level.author || '',
-                    creators: Array.isArray(level.creators) ? level.creators : [], verifier: level.verifier || '',
-                    verification_url: level.verification || '', showcase_url: level.showcase || null,
-                    percent_to_qualify: Number(level.percentToQualify || 100), password: level.password || '', is_legacy: false,
-                }));
-                for (const submitted of (approvedLevelsResult.data || [])) {
-                    if (valid.some((level) => level.level_id === String(submitted.level_id) || level.name.toLowerCase() === String(submitted.level_name).toLowerCase())) continue;
-                    valid.push({
-                        level_id: String(submitted.level_id), name: submitted.level_name, author: submitted.author || '',
-                        creators: Array.isArray(submitted.creators) ? submitted.creators : String(submitted.creators || '').split(',').map((name) => name.trim()).filter(Boolean),
-                        verifier: submitted.verifier || '', verification_url: submitted.verification_url || '',
-                        showcase_url: null, percent_to_qualify: Number(submitted.percent_to_qualify || 100),
-                        password: submitted.password || '', is_legacy: false,
+
+                const existingRows = existingResult.data || [];
+                const knownIds = new Set(existingRows.map((level) => String(level.level_id)));
+                const knownNames = new Set(existingRows.map((level) => String(level.name || '').trim().toLowerCase()));
+                const additions = [];
+
+                for (const [level] of (staticEntries || [])) {
+                    if (!level) continue;
+                    const id = String(level.id || '');
+                    const name = String(level.name || '').trim().toLowerCase();
+                    if (!id || !name || knownIds.has(id) || knownNames.has(name)) continue;
+                    additions.push({
+                        level_id: id,
+                        name: level.name,
+                        author: level.author || '',
+                        creators: Array.isArray(level.creators) ? level.creators : [],
+                        verifier: level.verifier || '',
+                        verification_url: level.verification || '',
+                        showcase_url: level.showcase || null,
+                        percent_to_qualify: Number(level.percentToQualify || 100),
+                        password: level.password || '',
+                        is_legacy: false,
                     });
+                    knownIds.add(id);
+                    knownNames.add(name);
                 }
-                if (!valid.length) throw new Error('No levels were found to import.');
 
-                const levelRows = valid.map((level, index) => ({
-                    rank: index + 1,
-                    ...level,
-                }));
+                for (const item of (approvedLevelsResult.data || []).filter((entry) => entry.removed_from_list !== true)) {
+                    const id = String(item.level_id || '');
+                    const name = String(item.level_name || '').trim().toLowerCase();
+                    if (!id || !name || knownIds.has(id) || knownNames.has(name)) continue;
+                    additions.push({
+                        level_id: id,
+                        name: item.level_name,
+                        author: item.author || '',
+                        creators: Array.isArray(item.creators) ? item.creators : String(item.creators || '').split(',').map((value) => value.trim()).filter(Boolean),
+                        verifier: item.verifier || '',
+                        verification_url: item.verification_url || '',
+                        showcase_url: null,
+                        percent_to_qualify: Number(item.percent_to_qualify || 100),
+                        password: item.password || '',
+                        is_legacy: false,
+                    });
+                    knownIds.add(id);
+                    knownNames.add(name);
+                }
 
-                const inserted = await supabase.from('zcl_list_entries').insert(levelRows);
-                if (inserted.error) throw inserted.error;
+                const nextRank = Math.max(0, ...existingRows.map((level) => Number(level.rank || 0)));
+                if (additions.length) {
+                    const inserted = await supabase.from('zcl_list_entries').insert(
+                        additions.map((level, index) => ({ ...level, rank: nextRank + index + 1 }))
+                    );
+                    if (inserted.error) throw inserted.error;
+                }
+
+                // Only import bundled records on a truly empty database list.
+                if (existingRows.length === 0) {
+                    const recordRows = (staticEntries || []).filter(([level]) => level).flatMap(([level]) => (level.records || []).map((record) => ({
+                        level_id: String(level.id),
+                        level_name: level.name,
+                        username: record.user,
+                        progress_percent: Number(record.percent),
+                        video_url: record.link,
+                        refresh_rate_hz: Number(record.hz || 60),
+                        mobile: Boolean(record.mobile),
+                    })));
+                    if (recordRows.length) {
+                        const recordsInsert = await supabase.from('zcl_records').insert(recordRows);
+                        if (recordsInsert.error) throw recordsInsert.error;
+                    }
+                }
+
                 const initialized = await supabase.from('zcl_site_settings').upsert({
-                    id: true, list_initialized: true, updated_at: new Date().toISOString(),
+                    id: true,
+                    list_initialized: true,
+                    list_sync_v2_done: true,
+                    updated_at: new Date().toISOString(),
                 });
                 if (initialized.error) throw initialized.error;
 
-                const recordRows = staticEntries.filter(([level]) => level).flatMap(([level]) => (level.records || []).map((record) => ({
-                    level_id: String(level.id),
-                    level_name: level.name,
-                    username: record.user,
-                    progress_percent: Number(record.percent),
-                    video_url: record.link,
-                    refresh_rate_hz: Number(record.hz || 60),
-                    mobile: Boolean(record.mobile),
-                })));
-                if (recordRows.length) {
-                    const recordsInsert = await supabase.from('zcl_records').insert(recordRows);
-                    if (recordsInsert.error) throw recordsInsert.error;
-                }
-
                 await this.loadManagement();
-                this.setMessage('Current list imported. You can now manage it from this panel.');
+                this.setMessage(
+                    additions.length
+                        ? 'List synchronized. Bundled levels and previously approved levels are now editable.'
+                        : 'List synchronization complete. All existing levels were kept.'
+                );
                 return true;
             } catch (error) {
-                this.setMessage(error.message || 'Could not import the current list.', true);
+                this.setMessage(error.message || 'Could not synchronize the current list.', true);
                 return false;
             } finally {
                 this.busy = false;
