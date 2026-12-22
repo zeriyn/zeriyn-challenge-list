@@ -95,20 +95,20 @@ for each row execute function public.zcl_reject_account_banned_submitter();
 create or replace function public.zcl_is_account_banned(p_user_id uuid)
 returns boolean language sql stable security definer
 set search_path = public
-as $
+as $$
     select exists(select 1 from public.zcl_account_bans where user_id=p_user_id);
-$;
+$$;
 
 create or replace function public.zcl_is_username_account_banned(p_username text)
 returns boolean language sql stable security definer
 set search_path = public
-as $
+as $$
     select exists(
         select 1 from public.zcl_account_bans b
         join public.zcl_profiles p on p.id=b.user_id
         where lower(trim(coalesce(p.gd_username,'')))=lower(trim(coalesce(p_username,'')))
     );
-$;
+$$;
 
 -- Hide all approved records belonging to banned accounts. Staff still retain access.
 drop policy if exists "ZCL public can view approved records" on public.record_submissions;
