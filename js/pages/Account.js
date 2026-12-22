@@ -94,6 +94,7 @@ export default {
                         email: this.email,
                         password: this.password,
                         options: {
+                            emailRedirectTo: window.location.origin + window.location.pathname,
                             data: {
                                 display_name: this.displayName,
                                 gd_username: this.gdUsername,
