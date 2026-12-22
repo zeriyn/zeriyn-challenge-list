@@ -175,7 +175,6 @@ export default {
                                 <label>Qualifying Percentage<input v-model.number="levelDraft.percent_to_qualify" type="number" min="0" max="100" step="0.01" required /></label>
                                 <label>Verification Video URL (optional)<input v-model.trim="levelDraft.verification_url" type="url" placeholder="Or upload a video below" /></label>\n                                <label>Verification Video File (optional)<input type="file" accept="video/*" @change="verificationFile = $event.target.files[0] || null" /><small>Upload a video instead of using a link (max 100 MB).</small></label>
                                 <label>Showcase Video URL (optional)<input v-model.trim="levelDraft.showcase_url" type="url" /></label>
-                                <label>Ranking Thumbnail Image (optional)<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" @change="thumbnailFile = $event.target.files[0] || null" /><small>Upload an image (max 10 MB), or use the image URL field below.</small></label>\n                                <label>Ranking Thumbnail URL (optional)<input v-model.trim="levelDraft.thumbnail_url" type="url" placeholder="https://..." /></label>
                                 <label>Password<input v-model.trim="levelDraft.password" maxlength="100" /></label>
                             </div>
                             <label class="admin-inline-check"><input v-model="levelDraft.is_legacy" type="checkbox" /> Mark as Legacy</label>
