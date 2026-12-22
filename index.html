@@ -54,6 +54,14 @@
                 <span class="type-label-lg">Staff</span>
             </router-link>
 
+            <router-link class="nav__tab" to="/profile" v-if="store.user">
+                <span class="type-label-lg">Profile</span>
+            </router-link>
+
+            <router-link class="nav__tab" to="/account" v-else>
+                <span class="type-label-lg">Log In</span>
+            </router-link>
+
             <div class="nav__actions">
                 <button
                     class="nav__icon"
@@ -66,7 +74,7 @@
                     />
                 </button>
 
-                <a class="nav__icon" href="#" aria-label="Discord">
+                <a v-if="store.discordUrl" class="nav__icon" :href="store.discordUrl" target="_blank" rel="noopener noreferrer" aria-label="Discord">
                     <img src="./assets/discord.svg" alt="Discord Logo" />
                 </a>
 
