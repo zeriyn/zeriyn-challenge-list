@@ -42,6 +42,7 @@ export default {
             verifier: '',
             verification_url: '',
             percent_to_qualify: '',
+            requested_placement: '',
             password: '',
             notes: '',
         },
@@ -288,6 +289,19 @@ export default {
                     </label>
 
                     <label>
+                        Requested List Placement
+                        <input
+                            v-model="level.requested_placement"
+                            type="number"
+                            min="1"
+                            step="1"
+                            placeholder="e.g. 25"
+                            required
+                        />
+                        <small>Choose the position you think this level should have. Staff may change it.</small>
+                    </label>
+
+                    <label>
                         Percentage Required to Qualify
                         <input
                             v-model="level.percent_to_qualify"
@@ -453,6 +467,13 @@ export default {
             }
 
             const qualify = Number(this.level.percent_to_qualify);
+            const requestedPlacement = Number(this.level.requested_placement);
+
+            if (!Number.isInteger(requestedPlacement) || requestedPlacement < 1) {
+                this.message = 'Requested placement must be a whole number of 1 or higher.';
+                this.isError = true;
+                return;
+            }
 
             if (!Number.isFinite(qualify) || qualify < 0 || qualify > 100) {
                 this.message = 'The qualifying percentage must be between 0 and 100.';
@@ -480,6 +501,7 @@ export default {
                         verifier: this.level.verifier,
                         verification_url: this.level.verification_url,
                         percent_to_qualify: qualify,
+                        requested_placement: requestedPlacement,
                         password: this.level.password || null,
                         notes: this.level.notes || null,
                     });
@@ -498,6 +520,7 @@ export default {
                     verifier: '',
                     verification_url: '',
                     percent_to_qualify: '',
+                    requested_placement: '',
                     password: '',
                     notes: '',
                 };
