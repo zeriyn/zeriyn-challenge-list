@@ -4,6 +4,7 @@ import { fetchStaticList, fetchSiteSettings } from '../content.js';
 const emptyLevel = () => ({
     id: null, rank: 1, name: '', level_id: '', author: '', creators: '',
     verifier: '', verification_url: '', showcase_url: '',
+                        thumbnail_url: '', thumbnail_url: '',
     percent_to_qualify: 100, password: '', is_legacy: false,
 });
 
@@ -163,6 +164,7 @@ export default {
                                 <label>Qualifying Percentage<input v-model.number="levelDraft.percent_to_qualify" type="number" min="0" max="100" step="0.01" required /></label>
                                 <label>Verification Video URL<input v-model.trim="levelDraft.verification_url" type="url" required /></label>
                                 <label>Showcase Video URL (optional)<input v-model.trim="levelDraft.showcase_url" type="url" /></label>
+                                <label>Ranking Thumbnail URL (optional)<input v-model.trim="levelDraft.thumbnail_url" type="url" placeholder="https://..." /><small>Paste a direct image URL. Leave blank to use the YouTube video thumbnail.</small></label>
                                 <label>Password<input v-model.trim="levelDraft.password" maxlength="100" /></label>
                             </div>
                             <label class="admin-inline-check"><input v-model="levelDraft.is_legacy" type="checkbox" /> Mark as Legacy</label>
@@ -385,6 +387,7 @@ export default {
                             verifier: level.verifier || '',
                             verification_url: level.verification || '',
                             showcase_url: level.showcase || null,
+                            thumbnail_url: level.thumbnail || null,
                             percent_to_qualify: Number(level.percentToQualify || 100),
                             password: level.password || '',
                             is_legacy: false,
@@ -408,6 +411,8 @@ export default {
                         verifier: item.verifier || '',
                         verification_url: item.verification_url || '',
                         showcase_url: null,
+                        thumbnail_url: null,
+                        thumbnail_url: item.thumbnail_url || null,
                         percent_to_qualify: Number(item.percent_to_qualify || 100),
                         password: item.password || '',
                         is_legacy: false,
@@ -670,6 +675,7 @@ export default {
                     verifier: this.levelDraft.verifier || '',
                     verification_url: this.levelDraft.verification_url,
                     showcase_url: this.levelDraft.showcase_url || null,
+                    thumbnail_url: this.levelDraft.thumbnail_url.trim() || null,
                     percent_to_qualify: Number(this.levelDraft.percent_to_qualify),
                     password: this.levelDraft.password || '',
                     is_legacy: Boolean(this.levelDraft.is_legacy),
