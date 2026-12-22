@@ -34,6 +34,7 @@ export default {
         editingRecord: false,
         editorsText: '',
         requirementsText: '',
+        discordUrl: '',
         bans: [],
         banDraft: { username: '', reason: '' },
         message: '',
@@ -224,6 +225,9 @@ export default {
                             <label>Record Submission Requirements <span class="admin-help">One requirement per line.</span>
                                 <textarea v-model="requirementsText" rows="12" placeholder="Include the full completion..."></textarea>
                             </label>
+                            <label>Discord Invite URL
+                                <input v-model.trim="discordUrl" type="url" maxlength="500" placeholder="https://discord.gg/your-invite" />
+                            </label>
                             <button class="submission-button" type="submit" :disabled="busy">Save Public Site Content</button>
                         </form>
                     </section>
@@ -377,6 +381,7 @@ export default {
                 [editor.role || 'helper', editor.name || '', editor.link || ''].join(' | ')
             ).join('\n');
             this.requirementsText = (settings.requirements || []).join('\n');
+            this.discordUrl = settings.discord_url || '';
         },
 
         async importCurrentList() {
@@ -538,16 +543,34 @@ export default {
         },
 
         async deleteLevel(level) {
+            if (!this.listImported || !level.id) {
+                this.setMessage('Import the current list first. Levels from the bundled list cannot be deleted until they have database entries.', true);
+                return;
+            }
             if (!window.confirm('Remove ' + level.name + ' from the public list? Its record history will remain in the records table.')) return;
             this.busy = true;
+            this.setMessage('');
             try {
-                const { error } = await supabase.from('zcl_list_entries').delete().eq('id', level.id);
+                const { data, error } = await supabase
+                    .from('zcl_list_entries')
+                    .delete()
+                    .eq('id', level.id)
+                    .select('id');
                 if (error) throw error;
-                await this.loadManagement();
-                for (let i = 0; i < this.levels.length; i++) {
-                    const result = await supabase.from('zcl_list_entries').update({ rank: i + 1 }).eq('id', this.levels[i].id);
+                if (!data || data.length === 0) {
+                    throw new Error('No level was removed. Refresh the staff panel and check that your account still has staff permissions.');
+                }
+
+                const remaining = this.levels.filter((item) => item.id !== level.id);
+                for (let i = 0; i < remaining.length; i++) {
+                    const result = await supabase
+                        .from('zcl_list_entries')
+                        .update({ rank: i + 1 })
+                        .eq('id', remaining[i].id);
                     if (result.error) throw result.error;
                 }
+
+                if (this.levelDraft.id === level.id) this.cancelLevelEdit();
                 await this.loadManagement();
                 this.setMessage('Level removed from the public list.');
             } catch (error) {
@@ -639,11 +662,19 @@ export default {
                     return { role: role || 'helper', name, link: link || '' };
                 });
                 const requirements = this.requirementsText.split('\n').map((line) => line.trim()).filter(Boolean);
+                const discordUrl = this.discordUrl.trim();
+                if (discordUrl) {
+                    let parsed;
+                    try { parsed = new URL(discordUrl); } catch { throw new Error('Enter a valid Discord invite URL.'); }
+                    if (parsed.protocol !== 'https:' || !['discord.gg', 'www.discord.gg', 'discord.com', 'www.discord.com'].includes(parsed.hostname)) {
+                        throw new Error('Use a valid https://discord.gg/ or https://discord.com/ invite link.');
+                    }
+                }
                 const { error } = await supabase.from('zcl_site_settings').upsert({
-                    id: true, editors, requirements, updated_at: new Date().toISOString(),
+                    id: true, editors, requirements, discord_url: discordUrl, updated_at: new Date().toISOString(),
                 });
                 if (error) throw error;
-                this.setMessage('Public site content and submission requirements saved.');
+                this.setMessage('Public site content, Discord link, and submission requirements saved.');
             } catch (error) {
                 this.setMessage(error.message || 'Could not save site settings.', true);
             } finally {
