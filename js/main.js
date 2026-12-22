@@ -69,6 +69,9 @@ function watchNotifications(user) {
 
 supabase.auth.onAuthStateChange((_event, session) => watchNotifications(session?.user || null));
 
+// Keep the header badge current even when realtime delivery is unavailable.
+setInterval(() => store.refreshNotifications(), 30000);
+
 fetchSiteSettings().then((settings) => {
     store.discordUrl = settings.discord_url || '';
 }).catch((error) => {
