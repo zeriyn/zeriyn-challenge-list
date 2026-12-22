@@ -2,7 +2,7 @@ import { supabase } from '../supabase.js';
 import { fetchStaticList, fetchSiteSettings } from '../content.js';
 
 const emptyLevel = () => ({
-    id: null, rank: 0, name: '', level_id: '', author: '', creators: '',
+    id: null, rank: 1, name: '', level_id: '', author: '', creators: '',
     verifier: '', verification_url: '', showcase_url: '',
     percent_to_qualify: 100, password: '', is_legacy: false,
 });
@@ -159,6 +159,7 @@ export default {
                                 <label>Author / Uploader<input v-model.trim="levelDraft.author" maxlength="100" /></label>
                                 <label>Creators (comma separated)<input v-model.trim="levelDraft.creators" placeholder="Creator 1, Creator 2" /></label>
                                 <label>Verifier<input v-model.trim="levelDraft.verifier" maxlength="100" /></label>
+                                <label v-if="!editingLevel">Placement<input v-model.number="levelDraft.rank" type="number" min="1" :max="levels.length + 1" step="1" required /><small>Choose where this level should appear in the list.</small></label>
                                 <label>Qualifying Percentage<input v-model.number="levelDraft.percent_to_qualify" type="number" min="0" max="100" step="0.01" required /></label>
                                 <label>Verification Video URL<input v-model.trim="levelDraft.verification_url" type="url" required /></label>
                                 <label>Showcase Video URL (optional)<input v-model.trim="levelDraft.showcase_url" type="url" /></label>
@@ -644,7 +645,7 @@ export default {
 
         cancelLevelEdit() {
             this.editingLevel = false;
-            this.levelDraft = emptyLevel();
+            this.levelDraft = { ...emptyLevel(), rank: this.levels.length + 1 };
         },
 
         async saveLevel() {
@@ -681,8 +682,20 @@ export default {
                         if (submittedRecordsUpdate.error) throw submittedRecordsUpdate.error;
                     }
                 } else {
-                    const nextRank = Math.max(0, ...this.levels.map((item) => Number(item.rank || 0))) + 1;
-                    result = await supabase.from('zcl_list_entries').insert({ ...payload, rank: nextRank });
+                    const placement = Number(this.levelDraft.rank);
+                    if (!Number.isInteger(placement) || placement < 1) {
+                        throw new Error('Placement must be a whole number of 1 or higher.');
+                    }
+                    const targetRank = Math.min(placement, this.levels.length + 1);
+                    const { data: rowsToShift, error: shiftFetchError } = await supabase
+                        .from('zcl_list_entries').select('id, rank').gte('rank', targetRank).order('rank', { ascending: false });
+                    if (shiftFetchError) throw shiftFetchError;
+                    for (const row of (rowsToShift || [])) {
+                        const shifted = await supabase.from('zcl_list_entries')
+                            .update({ rank: Number(row.rank) + 1 }).eq('id', row.id);
+                        if (shifted.error) throw shifted.error;
+                    }
+                    result = await supabase.from('zcl_list_entries').insert({ ...payload, rank: targetRank });
                 }
                 if (result.error) throw result.error;
                 const wasEditing = this.editingLevel;
