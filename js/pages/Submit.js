@@ -12,6 +12,17 @@ async function uploadZclFile(file, folder) {
     return supabase.storage.from('zcl-uploads').getPublicUrl(data.path).data.publicUrl;
 }
 
+async function uploadRawFootage(file, folder) {
+    if (!file) throw new Error('Upload the required raw gameplay footage file.');
+    if (!file.type.startsWith('video/')) throw new Error('Raw footage must be a video file.');
+    if (file.size > 1024 * 1024 * 1024) throw new Error('Raw footage must be 1 GB or smaller.');
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100) || 'raw-footage';
+    const path = folder + '/' + Date.now() + '-' + safeName;
+    const { data, error } = await supabase.storage.from('zcl-private-evidence').upload(path, file, { upsert: false, contentType: file.type || 'video/mp4' });
+    if (error) throw error;
+    return data.path;
+}
+
 function isHttpUrl(value) {
     try {
         const url = new URL(value);
@@ -33,6 +44,8 @@ export default {
         busy: false,
         recordFile: null,
         levelFile: null,
+        recordRawFile: null,
+        levelRawFile: null,
         message: '',
         isError: false,
 
@@ -179,6 +192,12 @@ export default {
                     </label>
 
                     <label>
+                        Raw Gameplay Footage (required — visible to ZCL moderators only)
+                        <input type="file" accept="video/*" @change="recordRawFile = $event.target.files[0] || null" required />
+                        <small>Upload the unedited, original gameplay recording. Maximum 1 GB.</small>
+                    </label>
+
+                    <label>
                         Additional Notes
                         <textarea
                             v-model.trim="record.notes"
@@ -295,6 +314,12 @@ export default {
                     </label>
 
                     <label>
+                        Raw Gameplay Footage (required — visible to ZCL moderators only)
+                        <input type="file" accept="video/*" @change="levelRawFile = $event.target.files[0] || null" required />
+                        <small>Upload the unedited, original gameplay recording. Maximum 1 GB.</small>
+                    </label>
+
+                    <label>
                         Requested List Placement
                         <input
                             v-model="level.requested_placement"
@@ -402,8 +427,8 @@ export default {
 
     methods: {
         async submitRecord() {
-            if (!this.recordFile && !isHttpUrl(this.record.video_url)) {
-                this.message = 'Please enter a valid HTTP or HTTPS video link.';
+            if (!this.recordRawFile) {
+                this.message = 'Raw gameplay footage is required.';
                 this.isError = true;
                 return;
             }
@@ -430,7 +455,8 @@ export default {
                 const { data: authData, error: authError } = await supabase.auth.getUser();
                 if (authError) throw authError;
                 if (!authData.user) throw new Error('Please log in to submit a record.');
-                const proofUrl = this.recordFile ? await uploadZclFile(this.recordFile, 'submissions/records/' + authData.user.id) : this.record.video_url;
+                const proofUrl = this.recordFile ? await uploadZclFile(this.recordFile, 'submissions/records/' + authData.user.id) : (this.record.video_url || null);
+                const rawFootagePath = await uploadRawFootage(this.recordRawFile, 'records/' + authData.user.id);
 
                 const { error } = await supabase
                     .from('record_submissions')
@@ -440,6 +466,7 @@ export default {
                         level_name: this.record.level_name,
                         progress_percent: progress,
                         video_url: proofUrl,
+                        raw_footage_path: rawFootagePath,
                         refresh_rate_hz: hz,
                         notes: this.record.notes || null,
                     });
@@ -450,6 +477,7 @@ export default {
                 this.isError = false;
 
                 this.recordFile = null;
+                this.recordRawFile = null;
                 this.record = {
                     username: '',
                     level_name: '',
@@ -468,8 +496,8 @@ export default {
         },
 
         async submitLevel() {
-            if (!this.levelFile && !isHttpUrl(this.level.verification_url)) {
-                this.message = 'Please enter a valid HTTP or HTTPS verification link.';
+            if (!this.levelRawFile) {
+                this.message = 'Raw gameplay footage is required.';
                 this.isError = true;
                 return;
             }
@@ -496,7 +524,8 @@ export default {
                 const { data: authData, error: authError } = await supabase.auth.getUser();
                 if (authError) throw authError;
                 if (!authData.user) throw new Error('Please log in to submit a level.');
-                const verificationUrl = this.levelFile ? await uploadZclFile(this.levelFile, 'submissions/levels/' + authData.user.id) : this.level.verification_url;
+                const verificationUrl = this.levelFile ? await uploadZclFile(this.levelFile, 'submissions/levels/' + authData.user.id) : (this.level.verification_url || null);
+                const rawFootagePath = await uploadRawFootage(this.levelRawFile, 'levels/' + authData.user.id);
 
                 const { error } = await supabase
                     .from('level_submissions')
@@ -509,6 +538,7 @@ export default {
                         creators: this.level.creators || null,
                         verifier: this.level.verifier,
                         verification_url: verificationUrl,
+                        raw_footage_path: rawFootagePath,
                         percent_to_qualify: qualify,
                         requested_placement: requestedPlacement,
                         password: this.level.password || null,
@@ -521,6 +551,7 @@ export default {
                 this.isError = false;
 
                 this.levelFile = null;
+                this.levelRawFile = null;
                 this.level = {
                     submitter_username: '',
                     level_name: '',
