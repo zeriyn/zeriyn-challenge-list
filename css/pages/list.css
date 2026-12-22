@@ -304,3 +304,91 @@
         font-size: .55rem;
     }
 }
+
+
+/* Larger, easier-to-read ranking cards. */
+.page-list .list {
+    border-spacing: 0 .85rem;
+}
+.page-list .list .rank {
+    width: 5.5rem;
+    min-width: 5.5rem;
+    padding: 1rem .65rem;
+}
+.page-list .list .rank p {
+    font-size: 1.55rem;
+}
+.page-list .list .level button {
+    min-height: 7.4rem;
+    padding: .85rem 1rem;
+    gap: 1.15rem;
+    border-radius: .6rem;
+}
+.page-list .list .ranking-thumbnail {
+    flex-basis: 9rem;
+    width: 9rem;
+    height: 5.05rem;
+    border-radius: .4rem;
+}
+.page-list .list .ranking-thumbnail-empty {
+    font-size: 1.5rem;
+}
+.page-list .list .ranking-info {
+    gap: .55rem;
+}
+.page-list .list .ranking-name {
+    font-size: 1.2rem;
+    line-height: 1.3;
+}
+.page-list .list .ranking-meta {
+    font-size: .78rem;
+    gap: .3rem 1rem;
+    line-height: 1.45;
+}
+@media (max-width: 900px) {
+    .page-list .list .rank {
+        width: 4.5rem;
+        min-width: 4.5rem;
+    }
+    .page-list .list .ranking-thumbnail {
+        flex-basis: 7rem;
+        width: 7rem;
+        height: 3.95rem;
+    }
+    .page-list .list .ranking-name {
+        font-size: 1.05rem;
+    }
+    .page-list .list .ranking-meta {
+        font-size: .72rem;
+    }
+}
+@media (max-width: 520px) {
+    .page-list .list {
+        border-spacing: 0 .6rem;
+    }
+    .page-list .list .rank {
+        width: 3.25rem;
+        min-width: 3.25rem;
+        padding: .65rem .25rem;
+    }
+    .page-list .list .rank p {
+        font-size: 1.1rem;
+    }
+    .page-list .list .level button {
+        min-height: 5.8rem;
+        gap: .65rem;
+        padding: .65rem .5rem;
+    }
+    .page-list .list .ranking-thumbnail {
+        flex-basis: 5.25rem;
+        width: 5.25rem;
+        height: 3rem;
+    }
+    .page-list .list .ranking-name {
+        font-size: .9rem;
+    }
+    .page-list .list .ranking-meta {
+        font-size: .65rem;
+        gap: .2rem .55rem;
+    }
+}
