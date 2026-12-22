@@ -54,7 +54,7 @@ export default {
                     <table class="records">
                         <tr v-for="record in level.records" class="record">
                             <td class="percent"><p>{{ record.percent }}%</p></td>
-                            <td class="user"><a :href="record.link" target="_blank" class="type-label-lg">{{ record.user }}</a></td>
+                            <td class="user"><a :href="'#/profile/' + encodeURIComponent(record.user)" class="type-label-lg">{{ record.user }}</a> <a :href="record.link" target="_blank" rel="noopener noreferrer">Proof</a></td>
                             <td class="mobile"><img v-if="record.mobile" :src="'/assets/phone-landscape' + (store.dark ? '-dark' : '') + '.svg'" alt="Mobile"></td>
                             <td class="hz"><p>{{ record.hz }}Hz</p></td>
                         </tr>
