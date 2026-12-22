@@ -15,7 +15,7 @@ async function uploadZclFile(file, folder) {
 async function uploadRawFootage(file, folder) {
     if (!file) throw new Error('Upload the required raw gameplay footage file.');
     if (!file.type.startsWith('video/')) throw new Error('Raw footage must be a video file.');
-    if (file.size > 1024 * 1024 * 1024) throw new Error('Raw footage must be 1 GB or smaller.');
+    if (file.size > 100 * 1024 * 1024) throw new Error('Raw footage must be 100 MB or smaller.');
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100) || 'raw-footage';
     const path = folder + '/' + Date.now() + '-' + safeName;
     const { data, error } = await supabase.storage.from('zcl-private-evidence').upload(path, file, { upsert: false, contentType: file.type || 'video/mp4' });
@@ -194,7 +194,7 @@ export default {
                     <label>
                         Raw Gameplay Footage (required — visible to ZCL moderators only)
                         <input type="file" accept="video/*" @change="recordRawFile = $event.target.files[0] || null" required />
-                        <small>Upload the unedited, original gameplay recording. Maximum 1 GB.</small>
+                        <small>Upload the unedited, original gameplay recording. Maximum 100 MB.</small>
                     </label>
 
                     <label>
