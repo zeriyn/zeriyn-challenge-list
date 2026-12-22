@@ -1008,49 +1008,9 @@ export default {
                 const updateFields = {
                     status, reviewed_at: new Date().toISOString(), reviewed_by: data.user.id,
                 };
-                if (table === 'level_submissions' && status === 'approved') {
-                    const placement = Number(item.approval_placement || item.requested_placement);
-                    if (!Number.isInteger(placement) || placement < 1) {
-                        throw new Error('Enter a valid whole-number placement before approving this level.');
-                    }
-                    updateFields.requested_placement = placement;
-                }
                 const { error } = await supabase.from(table).update(updateFields).eq('id', item.id);
                 if (error) throw error;
 
-                if (table === 'level_submissions' && status === 'approved' && this.listImported) {
-                    const exists = this.levels.some((level) =>
-                        String(level.level_id) === String(item.level_id) ||
-                        String(level.name).toLowerCase() === String(item.level_name).toLowerCase()
-                    );
-                    const placement = Number(item.approval_placement || item.requested_placement);
-                    if (!Number.isInteger(placement) || placement < 1) {
-                        throw new Error('Enter a valid whole-number placement before approving this level.');
-                    }
-                    if (!exists) {
-                        const targetRank = Math.min(placement, this.levels.length + 1);
-                        const { data: rowsToShift, error: shiftFetchError } = await supabase
-                            .from('zcl_list_entries').select('id, rank').gte('rank', targetRank).order('rank', { ascending: false });
-                        if (shiftFetchError) throw shiftFetchError;
-                        for (const row of (rowsToShift || [])) {
-                            const shifted = await supabase.from('zcl_list_entries').update({ rank: Number(row.rank) + 1 }).eq('id', row.id);
-                            if (shifted.error) throw shifted.error;
-                        }
-                        const inserted = await supabase.from('zcl_list_entries').insert({
-                            rank: targetRank,
-                            level_id: String(item.level_id),
-                            name: item.level_name,
-                            author: item.author || '',
-                            creators: Array.isArray(item.creators) ? item.creators : String(item.creators || '').split(',').map((name) => name.trim()).filter(Boolean),
-                            verifier: item.verifier || '',
-                            verification_url: item.verification_url || '',
-                            percent_to_qualify: Number(item.percent_to_qualify || 100),
-                            password: item.password || '',
-                            is_legacy: false,
-                        });
-                        if (inserted.error) throw inserted.error;
-                    }
-                }
 
                 if (table === 'record_submissions') this.pendingRecords = this.pendingRecords.filter((entry) => entry.id !== item.id);
                 else this.pendingLevels = this.pendingLevels.filter((entry) => entry.id !== item.id);
