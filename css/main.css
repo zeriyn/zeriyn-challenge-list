@@ -125,3 +125,83 @@ html, body, button, input, select, textarea {
     font-family: "Lexend", sans-serif;
     font-weight: 600;
 }
+
+
+/* Seasonal Christmas theme: evergreen surfaces, cranberry accents, and soft snow. */
+:root {
+    --color-background: #f7faf7;
+    --color-on-background: #17271f;
+    --color-background-hover: #e8f1e9;
+    --color-on-background-hover: #102b1d;
+    --color-primary: #155b3b;
+    --color-on-primary: #ffffff;
+    --color-error: #a92e35;
+    --color-on-error: #ffffff;
+}
+
+main.dark,
+header.dark {
+    --color-background: #0b1712;
+    --color-on-background: #edf5ef;
+    --color-background-hover: #172b21;
+    --color-on-background-hover: #ffffff;
+    --color-primary: #174d35;
+    --color-primary-disabled: #53665a;
+    --color-on-primary: #ffffff;
+    --color-error: #a92e35;
+    --color-on-error: #ffffff;
+}
+
+header {
+    background-image: linear-gradient(105deg, #123d2b, #176044 55%, #123d2b);
+    border-bottom: 2px solid #b89145;
+}
+
+header.dark {
+    background-image: linear-gradient(105deg, #0b2419, #123d2b 55%, #0b2419);
+}
+
+body {
+    background-image: radial-gradient(circle at 12% 16%, rgba(190, 215, 197, .22) 0 1px, transparent 2px),
+                      radial-gradient(circle at 83% 28%, rgba(190, 215, 197, .18) 0 1px, transparent 2px);
+    background-size: 42px 42px, 61px 61px;
+}
+
+.submission-button,
+.nav .nav__actions .nav__cta {
+    background: #a92e35;
+    color: #fff;
+}
+
+.submission-button:hover:not(:disabled),
+.nav .nav__actions .nav__cta:hover:not(:active) {
+    background: #84232a;
+}
+
+.submission-secondary-button {
+    border-color: #2c7651;
+}
+
+.admin-editor-form,
+.admin-submission-card,
+.submission-form,
+.admin-toolbar {
+    border-color: rgba(37, 105, 69, .28);
+}
+
+.admin-status {
+    background: rgba(169, 46, 53, .12);
+    color: #a92e35;
+}
+
+main::before {
+    content: "✦  ❄  ✦";
+    position: fixed;
+    top: 4.55rem;
+    right: 1.5rem;
+    z-index: 0;
+    pointer-events: none;
+    color: rgba(170, 139, 74, .35);
+    font-size: .9rem;
+    letter-spacing: .8rem;
+}
