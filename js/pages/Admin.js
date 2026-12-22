@@ -1,6 +1,47 @@
 import { supabase } from '../supabase.js';
 import { fetchStaticList, fetchSiteSettings } from '../content.js';
 
+async function listZclStorageFiles(bucketName, folder) {
+    const storage = supabase.storage.from(bucketName);
+    const paths = [];
+    async function walk(currentPath) {
+        let offset = 0;
+        while (true) {
+            const { data, error } = await storage.list(currentPath, { limit: 100, offset });
+            if (error) throw error;
+            const items = data || [];
+            for (const item of items) {
+                const childPath = currentPath ? currentPath + '/' + item.name : item.name;
+                if (item.id == null && !item.metadata) await walk(childPath);
+                else paths.push(childPath);
+            }
+            if (items.length < 100) break;
+            offset += items.length;
+        }
+    }
+    await walk(folder);
+    return paths;
+}
+
+async function deleteMemberStorageFiles(userId) {
+    const privatePaths = [];
+    for (const folder of ['records/' + userId, 'levels/' + userId]) {
+        privatePaths.push(...await listZclStorageFiles('zcl-private-evidence', folder));
+    }
+    const uploadPaths = [];
+    const { data: types, error } = await supabase.storage.from('zcl-uploads').list('submissions', { limit: 100 });
+    if (error) throw error;
+    for (const type of (types || []).filter(item => item.id == null && !item.metadata)) {
+        uploadPaths.push(...await listZclStorageFiles('zcl-uploads', 'submissions/' + type.name + '/' + userId));
+    }
+    for (const [bucket, paths] of [['zcl-private-evidence', privatePaths], ['zcl-uploads', uploadPaths]]) {
+        for (let i = 0; i < paths.length; i += 100) {
+            const { error: removeError } = await supabase.storage.from(bucket).remove(paths.slice(i, i + 100));
+            if (removeError) throw removeError;
+        }
+    }
+}
+
 async function uploadZclFile(file, folder) {
     if (!file) return null;
     if (file.size > 100 * 1024 * 1024) throw new Error('Evidence files must be 100 MB or smaller.');
@@ -481,6 +522,7 @@ export default {
             if (confirmation !== 'DELETE') return;
             this.busy = true;
             try {
+                await deleteMemberStorageFiles(member.user_id);
                 const { error } = await supabase.rpc('zcl_owner_delete_member', { p_user_id: member.user_id });
                 if (error) throw error;
                 await this.loadStaffMembers();
