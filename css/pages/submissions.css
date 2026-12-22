@@ -1,0 +1,293 @@
+.page-submissions {
+    display: block;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 3rem 1.5rem 4rem;
+}
+
+.submission-shell {
+    width: min(100%, 48rem);
+    margin: 0 auto;
+}
+
+.submission-heading {
+    margin-bottom: 2rem;
+}
+
+.submission-kicker {
+    margin-bottom: 0.75rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
+    font-weight: 700;
+    opacity: 0.6;
+}
+
+.submission-heading h1 {
+    margin-bottom: 0.75rem;
+    font-size: clamp(2.25rem, 6vw, 3.25rem);
+}
+
+.submission-heading > p:last-child,
+.form-description,
+.submission-footer {
+    opacity: 0.68;
+}
+
+.submission-tabs {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.35rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--color-background-hover);
+    border-radius: 0.75rem;
+    background: var(--color-background-hover);
+}
+
+.submission-tabs button {
+    flex: 1;
+    min-height: 2.8rem;
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--color-on-background);
+    font: inherit;
+    cursor: pointer;
+}
+
+.submission-tabs button.active {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.submission-form,
+.admin-content {
+    padding: clamp(1.25rem, 4vw, 2rem);
+    border: 1px solid var(--color-background-hover);
+    border-radius: 1rem;
+    background: var(--color-background);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.06);
+}
+
+.dark .submission-form,
+.dark .admin-content {
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+}
+
+.submission-form h2,
+.admin-toolbar h2 {
+    margin-bottom: 0.5rem;
+    font-size: 1.5rem;
+}
+
+.form-description {
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+
+.submission-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-bottom: 1.15rem;
+    font-size: 0.9rem;
+}
+
+.submission-form input,
+.submission-form select,
+.submission-form textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid #88888855;
+    border-radius: 0.55rem;
+    outline: none;
+    background: var(--color-background);
+    color: var(--color-on-background);
+    font: 500 0.95rem "Lexend Deca", sans-serif;
+}
+
+.submission-form input:focus,
+.submission-form select:focus,
+.submission-form textarea:focus {
+    border-color: var(--color-on-background);
+    box-shadow: 0 0 0 2px #88888833;
+}
+
+.submission-form textarea {
+    resize: vertical;
+}
+
+.submission-form small {
+    opacity: 0.65;
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.submission-button,
+.submission-secondary-button {
+    min-height: 2.8rem;
+    padding: 0.8rem 1.15rem;
+    border: 1px solid var(--color-primary);
+    border-radius: 0.55rem;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font: 700 0.9rem "Lexend Deca", sans-serif;
+    cursor: pointer;
+    transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.submission-button:hover:not(:disabled),
+.submission-secondary-button:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.submission-button:disabled,
+.submission-secondary-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.submission-secondary-button {
+    background: transparent;
+    color: var(--color-on-background);
+    border-color: #88888877;
+}
+
+.submission-message {
+    margin: 1rem 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid #88888866;
+    border-radius: 0.55rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.submission-message.error {
+    border-color: #b64a4a;
+    color: #b64a4a;
+}
+
+.submission-footer {
+    margin-top: 1.25rem;
+    text-align: center;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.admin-login {
+    max-width: 34rem;
+    margin: 0 auto;
+}
+
+.admin-loading,
+.admin-empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    opacity: 0.65;
+}
+
+.admin-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.admin-toolbar .form-description {
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+}
+
+.admin-toolbar-actions,
+.admin-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.admin-submission-card {
+    margin-top: 1rem;
+    padding: 1.25rem;
+    border: 1px solid #88888855;
+    border-radius: 0.75rem;
+}
+
+.admin-card-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.admin-card-heading h3 {
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+}
+
+.admin-status {
+    flex: 0 0 auto;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid #88888866;
+    border-radius: 99px;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+}
+
+.admin-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.admin-details dt {
+    margin-bottom: 0.2rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.07em;
+    opacity: 0.6;
+    text-transform: uppercase;
+}
+
+.admin-details dd {
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.admin-proof-link {
+    display: inline-block;
+    margin: 0.25rem 0 1.1rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 650px) {
+    .page-submissions {
+        padding: 1.5rem 0.85rem 3rem;
+    }
+
+    .form-row,
+    .admin-details {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .admin-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .submission-tabs button {
+        padding-inline: 0.5rem;
+        font-size: 0.8rem;
+    }
+}
