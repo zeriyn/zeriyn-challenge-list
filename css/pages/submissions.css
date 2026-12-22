@@ -514,16 +514,31 @@
 }
 
 
-/* Member profile */
-.profile-avatar-preview {
-    display: flex;
-    justify-content: center;
-    margin: 0 0 1.25rem;
+
+
+/* Public member profile */
+.public-profile .profile-username {
+    margin-bottom: 1.2rem;
+    font-size: 0.85rem;
+    opacity: 0.6;
 }
-.profile-avatar-preview img {
-    width: 6rem;
-    height: 6rem;
-    border: 1px solid #88888866;
-    border-radius: 50%;
-    object-fit: cover;
+.public-profile h2 {
+    margin: 1rem 0 0.55rem;
+    font-size: 1.1rem;
+}
+.public-profile .profile-bio {
+    min-height: 3rem;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+.public-profile .profile-display-name {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid #88888844;
+    font-size: 0.8rem;
+    opacity: 0.65;
+}
+.profile-leaderboard-link {
+    margin: 0.35rem 0 1rem;
+    font-size: 0.85rem;
 }
