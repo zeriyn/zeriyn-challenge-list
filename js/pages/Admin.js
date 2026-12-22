@@ -336,18 +336,19 @@ export default {
         },
 
         async loadManagement() {
-            const [levelsResult, managedRecordsResult, approvedRecordsResult, bansResult, settings] = await Promise.all([
+            const [levelsResult, managedRecordsResult, approvedRecordsResult, bansResult, listStateResult, settings] = await Promise.all([
                 supabase.from('zcl_list_entries').select('*').order('rank', { ascending: true }),
                 supabase.from('zcl_records').select('*').order('created_at', { ascending: false }),
                 supabase.from('record_submissions').select('*').eq('status', 'approved').order('submitted_at', { ascending: false }),
                 supabase.from('zcl_bans').select('*').order('created_at', { ascending: false }),
+                supabase.from('zcl_site_settings').select('list_initialized').eq('id', true).maybeSingle(),
                 fetchSiteSettings(),
             ]);
-            for (const result of [levelsResult, managedRecordsResult, approvedRecordsResult, bansResult]) {
+            for (const result of [levelsResult, managedRecordsResult, approvedRecordsResult, bansResult, listStateResult]) {
                 if (result.error) throw new Error('Staff-management database setup is incomplete. Run supabase/staff-management.sql in your Supabase SQL Editor. Details: ' + result.error.message);
             }
 
-            this.listImported = (levelsResult.data || []).length > 0;
+            this.listImported = listStateResult.data?.list_initialized === true;
             if (this.listImported) {
                 this.levels = levelsResult.data || [];
             } else {
@@ -406,6 +407,10 @@ export default {
 
                 const inserted = await supabase.from('zcl_list_entries').insert(levelRows);
                 if (inserted.error) throw inserted.error;
+                const initialized = await supabase.from('zcl_site_settings').upsert({
+                    id: true, list_initialized: true, updated_at: new Date().toISOString(),
+                });
+                if (initialized.error) throw initialized.error;
 
                 const recordRows = valid.flatMap(([level]) => (level.records || []).map((record) => ({
                     level_id: String(level.id),
@@ -471,9 +476,10 @@ export default {
                     result = await supabase.from('zcl_list_entries').insert({ ...payload, rank: nextRank });
                 }
                 if (result.error) throw result.error;
+                const wasEditing = this.editingLevel;
                 this.cancelLevelEdit();
                 await this.loadManagement();
-                this.setMessage(this.editingLevel ? 'Level updated.' : 'Level saved.');
+                this.setMessage(wasEditing ? 'Level updated.' : 'Level added.');
             } catch (error) {
                 this.setMessage(error.message || 'Could not save this level.', true);
             } finally {
