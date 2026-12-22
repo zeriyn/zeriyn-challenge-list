@@ -141,10 +141,7 @@ begin
                     ) values (
                         v_target_rank, v_submission.level_id, v_submission.level_name,
                         coalesce(v_submission.author, ''),
-                        case
-                            when pg_typeof(v_submission.creators)::text = 'text[]' then v_submission.creators
-                            else string_to_array(coalesce(v_submission.creators::text, ''), ',')
-                        end,
+                        string_to_array(coalesce(v_submission.creators::text, ''), ','),
                         coalesce(v_submission.verifier, ''),
                         coalesce(v_submission.verification_url, ''),
                         coalesce(v_submission.percent_to_qualify, 100),
