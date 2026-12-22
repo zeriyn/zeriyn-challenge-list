@@ -70,7 +70,7 @@ header {
 }
 
 header .logo {
-    justify-self: start;
+    justify-self: end;
     align-self: center;
     display: flex;
     align-items: flex-end;
