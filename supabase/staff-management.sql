@@ -37,6 +37,9 @@ create table if not exists public.zcl_site_settings (
     updated_at timestamptz not null default now()
 );
 
+alter table public.zcl_site_settings
+    add column if not exists list_initialized boolean not null default false;
+
 create table if not exists public.zcl_bans (
     id uuid primary key default gen_random_uuid(),
     username text not null,
