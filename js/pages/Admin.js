@@ -131,6 +131,7 @@ export default {
                         </template>
 
                         <template v-else>
+                            <p class="form-description">Every level needs 3 of 3 moderator approvals. Its final placement is the rounded average of all three moderators' placement opinions.</p>
                             <p v-if="!pendingLevels.length" class="admin-empty">There are no pending level submissions.</p>
                             <article v-for="item in pendingLevels" :key="item.id" class="admin-submission-card">
                                 <div class="admin-card-heading"><h3>{{ item.level_name }}</h3><span class="admin-status">PENDING</span></div>
@@ -143,7 +144,7 @@ export default {
                                     <div><dt>Qualifying Percentage</dt><dd>{{ item.percent_to_qualify }}%</dd></div>
                                     <div><dt>Requested Placement</dt><dd>{{ item.requested_placement || 'Not specified' }}</dd></div>
                                     <label class="admin-placement-field">
-                                        Placement to use when accepted
+                                        Your placement opinion
                                         <input v-model.number="item.approval_placement" type="number" min="1" step="1" required />
                                     </label>
                                     <div><dt>Password</dt><dd>{{ item.password || 'Free to copy' }}</dd></div>
