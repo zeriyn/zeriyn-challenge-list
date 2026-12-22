@@ -1,4 +1,7 @@
+import ModeratorName from '../ModeratorName.js';
+
 export default {
+    components: { ModeratorName },
     props: {
         author: {
             type: String,
@@ -12,13 +15,14 @@ export default {
             type: String,
             required: true,
         },
+        moderators: { type: Array, default: () => [] },
     },
     template: `
         <div class="level-authors">
             <template v-if="selfVerified">
                 <div class="type-title-sm">Creator & Verifier</div>
                 <p class="type-body">
-                    <span>{{ author }}</span>
+                    <ModeratorName :name="author" :moderators="moderators" />
                 </p>
             </template>
             <template v-else-if="creators.length === 0">
@@ -28,7 +32,7 @@ export default {
                 </p>
                 <div class="type-title-sm">Verifier</div>
                 <p class="type-body">
-                    <span>{{ verifier }}</span>
+                    <ModeratorName :name="verifier" :moderators="moderators" />
                 </p>
             </template>
             <template v-else>
