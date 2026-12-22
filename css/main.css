@@ -118,3 +118,10 @@ a[href], button, [role="button"] {
 button:disabled, [aria-disabled="true"] {
     cursor: not-allowed;
 }
+
+
+/* Use Lexend consistently, including controls and components. */
+html, body, button, input, select, textarea {
+    font-family: "Lexend", sans-serif;
+    font-weight: 600;
+}
