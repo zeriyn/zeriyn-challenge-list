@@ -3,7 +3,9 @@ import { supabase } from './supabase.js';
 import { fetchSiteSettings } from './content.js';
 
 export const store = Vue.reactive({
-    dark: JSON.parse(localStorage.getItem('dark')) || false,
+    dark: localStorage.getItem('dark') === null
+        ? true
+        : JSON.parse(localStorage.getItem('dark')),
     session: null,
     user: null,
     authReady: false,
