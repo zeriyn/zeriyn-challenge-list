@@ -110,3 +110,11 @@ input[type="checkbox"] {
     cursor: pointer;
     margin: 0;
 }
+
+/* Keep interactive controls visibly clickable. */
+a[href], button, [role="button"] {
+    cursor: pointer;
+}
+button:disabled, [aria-disabled="true"] {
+    cursor: not-allowed;
+}
