@@ -149,10 +149,17 @@ export default {
                                     <div><dt>Password</dt><dd>{{ item.password || 'Free to copy' }}</dd></div>
                                     <div><dt>Submitted</dt><dd>{{ formatDate(item.submitted_at) }}</dd></div>
                                 </dl>
-                                <a class="admin-proof-link" :href="item.verification_url" target="_blank" rel="noopener noreferrer">Open verification video</a>
+                                <a v-if="item.verification_url" class="admin-proof-link" :href="item.verification_url" target="_blank" rel="noopener noreferrer">Open verification video</a>
+                                <a v-if="item.raw_footage_url" class="admin-proof-link" :href="item.raw_footage_url" target="_blank" rel="noopener noreferrer">View private raw footage (moderators only)</a>
+                                <div class="admin-vote-summary">
+                                    Moderator votes: {{ reviewsFor(item).length }}/3
+                                    <p v-for="vote in reviewsFor(item)" :key="vote.id">
+                                        {{ vote.decision === 'approved' ? 'Approved' : 'Rejected' }}<span v-if="vote.placement"> — placement #{{ vote.placement }}</span>
+                                    </p>
+                                </div>
                                 <div class="admin-card-actions">
-                                    <button class="submission-button" type="button" @click="review('level_submissions', item, 'approved')" :disabled="busy">Approve</button>
-                                    <button class="submission-secondary-button" type="button" @click="review('level_submissions', item, 'rejected')" :disabled="busy">Reject</button>
+                                    <button class="submission-button" type="button" @click="castLevelReview(item, 'approved')" :disabled="busy">Submit approval</button>
+                                    <button class="submission-secondary-button" type="button" @click="castLevelReview(item, 'rejected')" :disabled="busy">Reject</button>
                                 </div>
                             </article>
                         </template>
