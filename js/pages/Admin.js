@@ -387,22 +387,32 @@ export default {
                 if (existing.error) throw existing.error;
                 if (existing.data && existing.data.length) throw new Error('The database list already has entries. Refresh the page instead of importing again.');
 
-                const staticEntries = await fetchStaticList();
-                const valid = staticEntries.filter(([level]) => level);
-                if (!valid.length) throw new Error('No bundled levels were found to import.');
+                const [staticEntries, approvedLevelsResult] = await Promise.all([
+                    fetchStaticList(),
+                    supabase.from('level_submissions').select('*').eq('status', 'approved').order('submitted_at', { ascending: true }),
+                ]);
+                if (approvedLevelsResult.error) throw approvedLevelsResult.error;
+                const valid = staticEntries.filter(([level]) => level).map(([level]) => ({
+                    level_id: String(level.id), name: level.name, author: level.author || '',
+                    creators: Array.isArray(level.creators) ? level.creators : [], verifier: level.verifier || '',
+                    verification_url: level.verification || '', showcase_url: level.showcase || null,
+                    percent_to_qualify: Number(level.percentToQualify || 100), password: level.password || '', is_legacy: false,
+                }));
+                for (const submitted of (approvedLevelsResult.data || [])) {
+                    if (valid.some((level) => level.level_id === String(submitted.level_id) || level.name.toLowerCase() === String(submitted.level_name).toLowerCase())) continue;
+                    valid.push({
+                        level_id: String(submitted.level_id), name: submitted.level_name, author: submitted.author || '',
+                        creators: Array.isArray(submitted.creators) ? submitted.creators : String(submitted.creators || '').split(',').map((name) => name.trim()).filter(Boolean),
+                        verifier: submitted.verifier || '', verification_url: submitted.verification_url || '',
+                        showcase_url: null, percent_to_qualify: Number(submitted.percent_to_qualify || 100),
+                        password: submitted.password || '', is_legacy: false,
+                    });
+                }
+                if (!valid.length) throw new Error('No levels were found to import.');
 
-                const levelRows = valid.map(([level], index) => ({
+                const levelRows = valid.map((level, index) => ({
                     rank: index + 1,
-                    level_id: String(level.id),
-                    name: level.name,
-                    author: level.author || '',
-                    creators: Array.isArray(level.creators) ? level.creators : [],
-                    verifier: level.verifier || '',
-                    verification_url: level.verification || '',
-                    showcase_url: level.showcase || null,
-                    percent_to_qualify: Number(level.percentToQualify || 100),
-                    password: level.password || '',
-                    is_legacy: false,
+                    ...level,
                 }));
 
                 const inserted = await supabase.from('zcl_list_entries').insert(levelRows);
@@ -668,6 +678,29 @@ export default {
                     status, reviewed_at: new Date().toISOString(), reviewed_by: data.user.id,
                 }).eq('id', item.id);
                 if (error) throw error;
+
+                if (table === 'level_submissions' && status === 'approved' && this.listImported) {
+                    const exists = this.levels.some((level) =>
+                        String(level.level_id) === String(item.level_id) ||
+                        String(level.name).toLowerCase() === String(item.level_name).toLowerCase()
+                    );
+                    if (!exists) {
+                        const inserted = await supabase.from('zcl_list_entries').insert({
+                            rank: Math.max(0, ...this.levels.map((level) => Number(level.rank || 0))) + 1,
+                            level_id: String(item.level_id),
+                            name: item.level_name,
+                            author: item.author || '',
+                            creators: Array.isArray(item.creators) ? item.creators : String(item.creators || '').split(',').map((name) => name.trim()).filter(Boolean),
+                            verifier: item.verifier || '',
+                            verification_url: item.verification_url || '',
+                            percent_to_qualify: Number(item.percent_to_qualify || 100),
+                            password: item.password || '',
+                            is_legacy: false,
+                        });
+                        if (inserted.error) throw inserted.error;
+                    }
+                }
+
                 if (table === 'record_submissions') this.pendingRecords = this.pendingRecords.filter((entry) => entry.id !== item.id);
                 else this.pendingLevels = this.pendingLevels.filter((entry) => entry.id !== item.id);
                 await this.loadManagement();
