@@ -26,32 +26,34 @@ export async function fetchStaticList() {
 }
 
 async function fetchApprovedSubmissions() {
+    const [levelResult, recordResult] = await Promise.all([
+        supabase.from('level_submissions')
+            .select('id, level_name, level_id, author, creators, verifier, verification_url, percent_to_qualify, password, submitted_at')
+            .eq('status', 'approved').order('submitted_at', { ascending: true }),
+        supabase.from('record_submissions')
+            .select('id, username, level_name, progress_percent, video_url, refresh_rate_hz, submitted_at')
+            .eq('status', 'approved').order('submitted_at', { ascending: true }),
+    ]);
+
+    if (levelResult.error) console.warn('Could not load approved level submissions.', levelResult.error);
+    if (recordResult.error) console.warn('Could not load approved record submissions.', recordResult.error);
+
+    let managedRecords = [];
     try {
-        const [levelResult, recordResult, managedRecordsResult] = await Promise.all([
-            supabase.from('level_submissions')
-                .select('id, level_name, level_id, author, creators, verifier, verification_url, percent_to_qualify, password, submitted_at')
-                .eq('status', 'approved').order('submitted_at', { ascending: true }),
-            supabase.from('record_submissions')
-                .select('id, username, level_name, progress_percent, video_url, refresh_rate_hz, submitted_at')
-                .eq('status', 'approved').order('submitted_at', { ascending: true }),
-            supabase.from('zcl_records')
-                .select('id, level_id, level_name, username, progress_percent, video_url, refresh_rate_hz, mobile')
-                .order('created_at', { ascending: true }),
-        ]);
-
-        if (levelResult.error) throw levelResult.error;
-        if (recordResult.error) throw recordResult.error;
-        if (managedRecordsResult.error) throw managedRecordsResult.error;
-
-        return {
-            levels: levelResult.data || [],
-            records: recordResult.data || [],
-            managedRecords: managedRecordsResult.data || [],
-        };
+        const result = await supabase.from('zcl_records')
+            .select('id, level_id, level_name, username, progress_percent, video_url, refresh_rate_hz, mobile')
+            .order('created_at', { ascending: true });
+        if (result.error) throw result.error;
+        managedRecords = result.data || [];
     } catch (error) {
-        console.warn('Could not load all Supabase list data. Static list data will still load.', error);
-        return { levels: [], records: [], managedRecords: [] };
+        console.warn('Staff-managed records are unavailable until the staff-management migration is installed.', error);
     }
+
+    return {
+        levels: levelResult.error ? [] : (levelResult.data || []),
+        records: recordResult.error ? [] : (recordResult.data || []),
+        managedRecords,
+    };
 }
 
 function mapManagedLevel(row) {
