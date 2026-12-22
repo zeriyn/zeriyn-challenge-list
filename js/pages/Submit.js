@@ -427,6 +427,11 @@ export default {
 
     methods: {
         async submitRecord() {
+            if (!this.recordFile && !isHttpUrl(this.record.video_url)) {
+                this.message = 'Please enter a valid HTTP or HTTPS video link, or upload a video file.';
+                this.isError = true;
+                return;
+            }
             if (!this.recordRawFile) {
                 this.message = 'Raw gameplay footage is required.';
                 this.isError = true;
@@ -496,6 +501,11 @@ export default {
         },
 
         async submitLevel() {
+            if (!this.levelFile && !isHttpUrl(this.level.verification_url)) {
+                this.message = 'Please enter a valid HTTP or HTTPS verification link, or upload a verification video.';
+                this.isError = true;
+                return;
+            }
             if (!this.levelRawFile) {
                 this.message = 'Raw gameplay footage is required.';
                 this.isError = true;
