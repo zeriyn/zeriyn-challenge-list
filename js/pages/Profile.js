@@ -80,9 +80,9 @@ export default {
                     <div class="admin-section-heading">
                         <div>
                             <h2>Notifications</h2>
-                            <p class="form-description">{{ notifications.filter(item => !item.read_at).length }} unread</p>
+                            <p class="form-description">{{ unreadNotificationCount }} unread</p>
                         </div>
-                        <button v-if="notifications.some(item => !item.read_at)" class="submission-secondary-button" type="button" @click="markAllNotificationsRead">Mark all read</button>
+                        <button v-if="hasUnreadNotifications" class="submission-secondary-button" type="button" @click="markAllNotificationsRead">Mark all read</button>
                     </div>
                     <p v-if="!notifications.length" class="admin-empty">You don't have any notifications yet.</p>
                     <article v-for="item in notifications" :key="item.id" class="admin-submission-card">
@@ -102,6 +102,12 @@ export default {
     computed: {
         windowlessProfileUrl() {
             return '#/profile/' + encodeURIComponent(this.profile.gd_username);
+        },
+        unreadNotificationCount() {
+            return this.notifications.filter((item) => !item.read_at).length;
+        },
+        hasUnreadNotifications() {
+            return this.notifications.some((item) => !item.read_at);
         },
     },
 
