@@ -13,7 +13,7 @@ async function uploadZclFile(file, folder) {
 
 const emptyLevel = () => ({
     id: null, rank: 1, name: '', level_id: '', author: '', creators: '',
-    verifier: '', verification_url: '', showcase_url: '',
+    verifier: '', verification_url: '',
     percent_to_qualify: 100, password: '', is_legacy: false,
 });
 
@@ -174,7 +174,6 @@ export default {
                                 <label v-if="!editingLevel">Placement<input v-model.number="levelDraft.rank" type="number" min="1" :max="levels.length + 1" step="1" required /><small>Choose where this level should appear in the list.</small></label>
                                 <label>Qualifying Percentage<input v-model.number="levelDraft.percent_to_qualify" type="number" min="0" max="100" step="0.01" required /></label>
                                 <label>Verification Video URL (optional)<input v-model.trim="levelDraft.verification_url" type="url" placeholder="Or upload a video below" /></label>\n                                <label>Verification Video File (optional)<input type="file" accept="video/*" @change="verificationFile = $event.target.files[0] || null" /><small>Upload a video instead of using a link (max 100 MB).</small></label>
-                                <label>Showcase Video URL (optional)<input v-model.trim="levelDraft.showcase_url" type="url" /></label>
                                 <label>Password<input v-model.trim="levelDraft.password" maxlength="100" /></label>
                             </div>
                             <label class="admin-inline-check"><input v-model="levelDraft.is_legacy" type="checkbox" /> Mark as Legacy</label>
@@ -686,7 +685,6 @@ export default {
                     creators: this.levelDraft.creators.split(',').map((name) => name.trim()).filter(Boolean),
                     verifier: this.levelDraft.verifier || '',
                     verification_url: verificationUrl,
-                    showcase_url: this.levelDraft.showcase_url || null,
                     percent_to_qualify: Number(this.levelDraft.percent_to_qualify),
                     password: this.levelDraft.password || '',
                     is_legacy: Boolean(this.levelDraft.is_legacy),
