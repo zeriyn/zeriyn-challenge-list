@@ -1,6 +1,9 @@
 import { supabase } from '../supabase.js';
+import { fetchSiteSettings } from '../content.js';
+import ModeratorName from '../components/ModeratorName.js';
 
 export default {
+    components: { ModeratorName },
     data: () => ({
         loading: true,
         busy: false,
@@ -12,6 +15,7 @@ export default {
         message: '',
         isError: false,
         notifications: [],
+        moderators: [],
     }),
 
     template: `
@@ -33,7 +37,7 @@ export default {
                 </div>
 
                 <section v-else-if="publicView" class="submission-form public-profile">
-                    <p class="profile-username">@{{ profile.gd_username }}</p>
+                    <p class="profile-username">@<ModeratorName :name="profile.gd_username" :moderators="moderators" /></p>
                     <h2>About</h2>
                     <p class="profile-bio">{{ profile.bio || 'This member has not added a bio yet.' }}</p>
                     <p class="profile-display-name">ZCL Member: {{ profile.display_name || profile.gd_username }}</p>
@@ -138,6 +142,8 @@ export default {
                 const { data, error } = await supabase.auth.getSession();
                 if (error) throw error;
                 this.user = data.session?.user || null;
+                const siteSettings = await fetchSiteSettings();
+                this.moderators = siteSettings.editors || [];
 
                 if (this.publicView) {
                     const { data: publicProfile, error: publicError } = await supabase
