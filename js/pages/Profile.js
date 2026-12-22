@@ -1,40 +1,43 @@
 import { supabase } from '../supabase.js';
 
-function validHttpUrl(value) {
-    if (!value) return true;
-    try {
-        const url = new URL(value);
-        return url.protocol === 'http:' || url.protocol === 'https:';
-    } catch {
-        return false;
-    }
-}
-
 export default {
     data: () => ({
         loading: true,
         busy: false,
         user: null,
-        profile: {
-            display_name: '',
-            gd_username: '',
-            bio: '',
-            avatar_url: '',
-        },
+        publicView: false,
+        notFound: false,
+        publicUsername: '',
+        profile: { display_name: '', gd_username: '', bio: '' },
         message: '',
         isError: false,
     }),
 
-    template: `
+    template: \`
         <main class="page-submissions">
             <section class="submission-shell">
                 <div class="submission-heading">
-                    <p class="submission-kicker">ZCL MEMBER ACCOUNT</p>
-                    <h1>Your Profile</h1>
-                    <p>Update the information associated with your ZCL account.</p>
+                    <p class="submission-kicker">ZCL MEMBER</p>
+                    <h1>{{ publicView ? (profile.display_name || publicUsername) : 'Your Profile' }}</h1>
+                    <p v-if="publicView">Community profile</p>
+                    <p v-else>Update the information associated with your ZCL account.</p>
                 </div>
 
-                <div v-if="loading" class="submission-form"><p>Loading your profile...</p></div>
+                <div v-if="loading" class="submission-form"><p>Loading profile...</p></div>
+
+                <div v-else-if="publicView && notFound" class="submission-form">
+                    <h2>Profile not found</h2>
+                    <p class="form-description">There isn't a public ZCL profile for "{{ publicUsername }}".</p>
+                    <router-link class="submission-button" to="/">Back to List</router-link>
+                </div>
+
+                <section v-else-if="publicView" class="submission-form public-profile">
+                    <p class="profile-username">@{{ profile.gd_username }}</p>
+                    <h2>About</h2>
+                    <p class="profile-bio">{{ profile.bio || 'This member has not added a bio yet.' }}</p>
+                    <p class="profile-display-name">ZCL Member: {{ profile.display_name || profile.gd_username }}</p>
+                    <router-link v-if="user && user.user_metadata?.gd_username === profile.gd_username" class="submission-secondary-button" to="/profile">Edit My Profile</router-link>
+                </section>
 
                 <div v-else-if="!user" class="submission-form">
                     <h2>Log in required</h2>
@@ -46,10 +49,6 @@ export default {
                     <h2>Profile Details</h2>
                     <p class="form-description">Account email: {{ user.email }}</p>
 
-                    <div v-if="profile.avatar_url" class="profile-avatar-preview">
-                        <img :src="profile.avatar_url" alt="Your profile avatar" />
-                    </div>
-
                     <label>
                         Display Name
                         <input v-model.trim="profile.display_name" type="text" maxlength="40" required />
@@ -58,12 +57,6 @@ export default {
                     <label>
                         Geometry Dash Username
                         <input v-model.trim="profile.gd_username" type="text" maxlength="40" />
-                    </label>
-
-                    <label>
-                        Profile Picture URL
-                        <input v-model.trim="profile.avatar_url" type="url" maxlength="500" placeholder="https://..." />
-                        <small>Paste a direct image link. Leave blank to use no profile picture.</small>
                     </label>
 
                     <label>
@@ -77,36 +70,28 @@ export default {
                         <button class="submission-button" type="submit" :disabled="busy">{{ busy ? 'Saving...' : 'Save Profile' }}</button>
                         <button class="submission-secondary-button" type="button" @click="logout" :disabled="busy">Log Out</button>
                     </div>
+                    <p v-if="profile.gd_username" class="submission-footer">
+                        Your public profile: <a :href="windowlessProfileUrl">{{ windowlessProfileUrl }}</a>
+                    </p>
                 </form>
             </section>
         </main>
-    `,
+    \`,
+
+    computed: {
+        windowlessProfileUrl() {
+            return '#/profile/' + encodeURIComponent(this.profile.gd_username);
+        },
+    },
+
+    watch: {
+        '$route.params.username'() {
+            this.loadPage();
+        },
+    },
 
     async mounted() {
-        try {
-            const { data, error } = await supabase.auth.getSession();
-            if (error) throw error;
-            this.user = data.session?.user || null;
-            if (!this.user) return;
-
-            const { data: profile, error: profileError } = await supabase
-                .from('zcl_profiles')
-                .select('display_name, gd_username, bio, avatar_url')
-                .eq('id', this.user.id)
-                .maybeSingle();
-            if (profileError) throw profileError;
-
-            this.profile = {
-                display_name: profile?.display_name || this.user.user_metadata?.display_name || '',
-                gd_username: profile?.gd_username || this.user.user_metadata?.gd_username || '',
-                bio: profile?.bio || '',
-                avatar_url: profile?.avatar_url || '',
-            };
-        } catch (error) {
-            this.setMessage(error.message || 'Could not load your profile.', true);
-        } finally {
-            this.loading = false;
-        }
+        await this.loadPage();
     },
 
     methods: {
@@ -115,13 +100,62 @@ export default {
             this.isError = isError;
         },
 
+        async loadPage() {
+            this.loading = true;
+            this.message = '';
+            this.publicUsername = String(this.$route.params.username || '');
+            this.publicView = Boolean(this.publicUsername);
+            this.notFound = false;
+
+            try {
+                const { data, error } = await supabase.auth.getSession();
+                if (error) throw error;
+                this.user = data.session?.user || null;
+
+                if (this.publicView) {
+                    const { data: publicProfile, error: publicError } = await supabase
+                        .from('zcl_profiles')
+                        .select('display_name, gd_username, bio')
+                        .eq('gd_username', this.publicUsername)
+                        .limit(1)
+                        .maybeSingle();
+                    if (publicError) throw publicError;
+                    if (!publicProfile) {
+                        this.notFound = true;
+                    } else {
+                        this.profile = {
+                            display_name: publicProfile.display_name || '',
+                            gd_username: publicProfile.gd_username || '',
+                            bio: publicProfile.bio || '',
+                        };
+                    }
+                    return;
+                }
+
+                if (!this.user) return;
+
+                const { data: ownProfile, error: profileError } = await supabase
+                    .from('zcl_profiles')
+                    .select('display_name, gd_username, bio')
+                    .eq('id', this.user.id)
+                    .maybeSingle();
+                if (profileError) throw profileError;
+
+                this.profile = {
+                    display_name: ownProfile?.display_name || this.user.user_metadata?.display_name || '',
+                    gd_username: ownProfile?.gd_username || this.user.user_metadata?.gd_username || '',
+                    bio: ownProfile?.bio || '',
+                };
+            } catch (error) {
+                this.setMessage(error.message || 'Could not load your profile.', true);
+            } finally {
+                this.loading = false;
+            }
+        },
+
         async saveProfile() {
             if (!this.profile.display_name) {
                 this.setMessage('Enter a display name.', true);
-                return;
-            }
-            if (!validHttpUrl(this.profile.avatar_url)) {
-                this.setMessage('Profile picture URL must be a valid HTTP or HTTPS link.', true);
                 return;
             }
 
@@ -133,7 +167,6 @@ export default {
                     display_name: this.profile.display_name,
                     gd_username: this.profile.gd_username || '',
                     bio: this.profile.bio || '',
-                    avatar_url: this.profile.avatar_url || null,
                     updated_at: new Date().toISOString(),
                 }, { onConflict: 'id' });
                 if (error) throw error;
