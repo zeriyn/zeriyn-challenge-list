@@ -35,6 +35,7 @@ export default {
         submissionTab: 'records',
         pendingRecords: [],
         pendingLevels: [],
+        levelReviews: [],
         levels: [],
         listImported: false,
         levelDraft: emptyLevel(),
@@ -121,6 +122,7 @@ export default {
                                     <div v-if="item.notes"><dt>Notes</dt><dd>{{ item.notes }}</dd></div>
                                 </dl>
                                 <a class="admin-proof-link" :href="item.video_url" target="_blank" rel="noopener noreferrer">Open video proof</a>
+                                <a v-if="item.raw_footage_url" class="admin-proof-link" :href="item.raw_footage_url" target="_blank" rel="noopener noreferrer">View private raw footage (moderators only)</a>
                                 <div class="admin-card-actions">
                                     <button class="submission-button" type="button" @click="review('record_submissions', item, 'approved')" :disabled="busy">Approve</button>
                                     <button class="submission-secondary-button" type="button" @click="review('record_submissions', item, 'rejected')" :disabled="busy">Reject</button>
