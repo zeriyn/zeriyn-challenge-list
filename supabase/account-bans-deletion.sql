@@ -73,6 +73,23 @@ begin
 end;
 $$;
 
+-- Storage objects must be removed through the Storage API, not direct SQL deletes.
+drop policy if exists "ZCL owner can list member deletion files" on storage.objects;
+create policy "ZCL owner can list member deletion files"
+on storage.objects for select to authenticated
+using (
+    bucket_id in ('zcl-private-evidence', 'zcl-uploads')
+    and lower(coalesce(auth.jwt()->>'email',''))=lower('lorenzoguastellla@gmail.com')
+);
+
+drop policy if exists "ZCL owner can delete member uploads" on storage.objects;
+create policy "ZCL owner can delete member uploads"
+on storage.objects for delete to authenticated
+using (
+    bucket_id in ('zcl-private-evidence', 'zcl-uploads')
+    and lower(coalesce(auth.jwt()->>'email',''))=lower('lorenzoguastellla@gmail.com')
+);
+
 -- Account bans stop new submissions at the database layer, including direct API calls.
 create or replace function public.zcl_reject_account_banned_submitter()
 returns trigger language plpgsql security definer
@@ -141,14 +158,6 @@ begin
     end if;
 
     select gd_username into v_gd_username from public.zcl_profiles where id=p_user_id;
-
-    -- Remove uploaded files from both private raw-footage and public evidence buckets.
-    delete from storage.objects
-    where bucket_id='zcl-private-evidence'
-      and (name like 'records/'||p_user_id::text||'/%' or name like 'levels/'||p_user_id::text||'/%');
-    delete from storage.objects
-    where bucket_id='zcl-uploads'
-      and name like 'submissions/%/'||p_user_id::text||'/%';
 
     delete from public.record_submissions where user_id=p_user_id;
     delete from public.level_submissions where user_id=p_user_id;
