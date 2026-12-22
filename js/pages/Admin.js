@@ -1,6 +1,17 @@
 import { supabase } from '../supabase.js';
 import { fetchStaticList, fetchSiteSettings } from '../content.js';
 
+async function uploadZclFile(file, folder) {
+    if (!file) return null;
+    const maxSize = folder.includes('thumbnails') ? 10 * 1024 * 1024 : 100 * 1024 * 1024;
+    if (file.size > maxSize) throw new Error(folder.includes('thumbnails') ? 'Images must be 10 MB or smaller.' : 'Evidence files must be 100 MB or smaller.');
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100) || 'upload';
+    const path = folder + '/' + Date.now() + '-' + safeName;
+    const { data, error } = await supabase.storage.from('zcl-uploads').upload(path, file, { upsert: false, contentType: file.type || undefined });
+    if (error) throw error;
+    return supabase.storage.from('zcl-uploads').getPublicUrl(data.path).data.publicUrl;
+}
+
 const emptyLevel = () => ({
     id: null, rank: 1, name: '', level_id: '', author: '', creators: '',
     verifier: '', verification_url: '', showcase_url: '', thumbnail_url: '',
@@ -28,6 +39,9 @@ export default {
         levels: [],
         listImported: false,
         levelDraft: emptyLevel(),
+        thumbnailFile: null,
+        verificationFile: null,
+        recordFile: null,
         editingLevel: false,
         records: [],
         recordDraft: emptyRecord(),
@@ -161,9 +175,9 @@ export default {
                                 <label>Verifier<input v-model.trim="levelDraft.verifier" maxlength="100" /></label>
                                 <label v-if="!editingLevel">Placement<input v-model.number="levelDraft.rank" type="number" min="1" :max="levels.length + 1" step="1" required /><small>Choose where this level should appear in the list.</small></label>
                                 <label>Qualifying Percentage<input v-model.number="levelDraft.percent_to_qualify" type="number" min="0" max="100" step="0.01" required /></label>
-                                <label>Verification Video URL<input v-model.trim="levelDraft.verification_url" type="url" required /></label>
+                                <label>Verification Video URL (optional)<input v-model.trim="levelDraft.verification_url" type="url" placeholder="Or upload a video below" /></label>\n                                <label>Verification Video File (optional)<input type="file" accept="video/*" @change="verificationFile = $event.target.files[0] || null" /><small>Upload a video instead of using a link (max 100 MB).</small></label>
                                 <label>Showcase Video URL (optional)<input v-model.trim="levelDraft.showcase_url" type="url" /></label>
-                                <label>Ranking Thumbnail URL (optional)<input v-model.trim="levelDraft.thumbnail_url" type="url" placeholder="https://..." /><small>Paste a direct image URL. Leave blank to use the YouTube video thumbnail.</small></label>
+                                <label>Ranking Thumbnail Image (optional)<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" @change="thumbnailFile = $event.target.files[0] || null" /><small>Upload an image (max 10 MB), or use the image URL field below.</small></label>\n                                <label>Ranking Thumbnail URL (optional)<input v-model.trim="levelDraft.thumbnail_url" type="url" placeholder="https://..." /></label>
                                 <label>Password<input v-model.trim="levelDraft.password" maxlength="100" /></label>
                             </div>
                             <label class="admin-inline-check"><input v-model="levelDraft.is_legacy" type="checkbox" /> Mark as Legacy</label>
@@ -200,7 +214,7 @@ export default {
                                 <label>Level<select v-model="recordDraft.level_id" required><option value="" disabled>Select a level</option><option v-for="level in levels" :key="level.level_id" :value="String(level.level_id)">{{ level.name }}</option></select></label>
                                 <label>Progress Percentage<input v-model.number="recordDraft.progress_percent" type="number" min="0" max="100" step="0.01" required /></label>
                                 <label>Refresh Rate (Hz)<input v-model.number="recordDraft.refresh_rate_hz" type="number" min="1" max="1000" required /></label>
-                                <label class="admin-span-all">Video Proof URL<input v-model.trim="recordDraft.video_url" type="url" required /></label>
+                                <label class="admin-span-all">Video Proof URL (optional)<input v-model.trim="recordDraft.video_url" type="url" placeholder="Or upload an evidence video below" /></label>\n                                <label class="admin-span-all">Evidence Video File (optional)<input type="file" accept="video/*" @change="recordFile = $event.target.files[0] || null" /><small>Upload a video file instead of a link (max 100 MB).</small></label>
                             </div>
                             <label class="admin-inline-check"><input v-model="recordDraft.mobile" type="checkbox" /> Played on mobile</label>
                             <div class="admin-card-actions">
@@ -671,9 +685,9 @@ export default {
                     author: this.levelDraft.author || '',
                     creators: this.levelDraft.creators.split(',').map((name) => name.trim()).filter(Boolean),
                     verifier: this.levelDraft.verifier || '',
-                    verification_url: this.levelDraft.verification_url,
+                    verification_url: verificationUrl,
                     showcase_url: this.levelDraft.showcase_url || null,
-                    thumbnail_url: this.levelDraft.thumbnail_url.trim() || null,
+                    thumbnail_url: thumbnailUrl,
                     percent_to_qualify: Number(this.levelDraft.percent_to_qualify),
                     password: this.levelDraft.password || '',
                     is_legacy: Boolean(this.levelDraft.is_legacy),
@@ -810,7 +824,7 @@ export default {
                 const common = {
                     username: this.recordDraft.username,
                     progress_percent: Number(this.recordDraft.progress_percent),
-                    video_url: this.recordDraft.video_url,
+                    video_url: proofUrl,
                     refresh_rate_hz: Number(this.recordDraft.refresh_rate_hz),
                 };
                 let result;
