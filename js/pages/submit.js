@@ -1,0 +1,462 @@
+
+import { supabase } from '../supabase.js';
+import { fetchList } from '../content.js';
+
+function isHttpUrl(value) {
+    try {
+        const url = new URL(value);
+        return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch {
+        return false;
+    }
+}
+
+export default {
+    data: () => ({
+        activeTab: 'record',
+        levels: [],
+        loadingLevels: true,
+        busy: false,
+        message: '',
+        isError: false,
+
+        record: {
+            username: '',
+            level_name: '',
+            progress_percent: '',
+            video_url: '',
+            refresh_rate_hz: '',
+            notes: '',
+        },
+
+        level: {
+            submitter_username: '',
+            level_name: '',
+            level_id: '',
+            author: '',
+            creators: '',
+            verifier: '',
+            verification_url: '',
+            percent_to_qualify: '',
+            password: '',
+            notes: '',
+        },
+    }),
+
+    template: `
+        <main class="page-submissions">
+            <section class="submission-shell">
+                <div class="submission-heading">
+                    <h1>Submissions</h1>
+                    <p>Submit your Geometry Dash records or suggest a new challenge for ZCL.</p>
+                </div>
+
+                <div class="submission-tabs">
+                    <button
+                        type="button"
+                        :class="{ active: activeTab === 'record' }"
+                        @click="activeTab = 'record'; message = ''"
+                    >
+                        Submit a Record
+                    </button>
+
+                    <button
+                        type="button"
+                        :class="{ active: activeTab === 'level' }"
+                        @click="activeTab = 'level'; message = ''"
+                    >
+                        Submit a Level
+                    </button>
+                </div>
+
+                <!-- RECORD SUBMISSION -->
+                <form
+                    v-if="activeTab === 'record'"
+                    class="submission-form"
+                    @submit.prevent="submitRecord"
+                >
+                    <h2>Record Submission</h2>
+                    <p class="form-description">
+                        Submit evidence of your progress or completion.
+                        All records are reviewed by ZCL staff.
+                    </p>
+
+                    <label>
+                        Geometry Dash Username
+                        <input
+                            v-model.trim="record.username"
+                            type="text"
+                            maxlength="40"
+                            placeholder="Your GD username"
+                            required
+                        />
+                    </label>
+
+                    <label>
+                        Level
+                        <select v-model="record.level_name" required>
+                            <option value="" disabled>Select a level</option>
+                            <option
+                                v-for="name in levels"
+                                :key="name"
+                                :value="name"
+                            >
+                                {{ name }}
+                            </option>
+                        </select>
+                        <small v-if="loadingLevels">Loading levels...</small>
+                        <small v-else-if="levels.length === 0">
+                            No levels could be loaded. Please try again later.
+                        </small>
+                    </label>
+
+                    <div class="form-row">
+                        <label>
+                            Progress Percentage
+                            <input
+                                v-model="record.progress_percent"
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="0.01"
+                                placeholder="100"
+                                required
+                            />
+                        </label>
+
+                        <label>
+                            Refresh Rate (Hz)
+                            <input
+                                v-model="record.refresh_rate_hz"
+                                type="number"
+                                min="1"
+                                max="1000"
+                                step="1"
+                                placeholder="360"
+                                required
+                            />
+                        </label>
+                    </div>
+
+                    <label>
+                        Video Proof Link
+                        <input
+                            v-model.trim="record.video_url"
+                            type="url"
+                            placeholder="https://www.youtube.com/watch?v=..."
+                            required
+                        />
+                    </label>
+
+                    <label>
+                        Additional Notes
+                        <textarea
+                            v-model.trim="record.notes"
+                            maxlength="2000"
+                            rows="4"
+                            placeholder="Anything staff should know..."
+                        ></textarea>
+                    </label>
+
+                    <div
+                        v-if="message"
+                        class="submission-message"
+                        :class="{ error: isError }"
+                        role="status"
+                    >
+                        {{ message }}
+                    </div>
+
+                    <button
+                        class="submission-button"
+                        type="submit"
+                        :disabled="busy || loadingLevels || levels.length === 0"
+                    >
+                        {{ busy ? 'Submitting...' : 'Submit Record' }}
+                    </button>
+                </form>
+
+                <!-- LEVEL SUBMISSION -->
+                <form
+                    v-else
+                    class="submission-form"
+                    @submit.prevent="submitLevel"
+                >
+                    <h2>Level Submission</h2>
+                    <p class="form-description">
+                        Suggest a new Geometry Dash challenge for the ZCL list.
+                        Staff will review your suggestion before it is added.
+                    </p>
+
+                    <label>
+                        Your Geometry Dash Username
+                        <input
+                            v-model.trim="level.submitter_username"
+                            type="text"
+                            maxlength="40"
+                            placeholder="Your GD username"
+                            required
+                        />
+                    </label>
+
+                    <div class="form-row">
+                        <label>
+                            Level Name
+                            <input
+                                v-model.trim="level.level_name"
+                                type="text"
+                                maxlength="100"
+                                placeholder="Challenge name"
+                                required
+                            />
+                        </label>
+
+                        <label>
+                            Level ID
+                            <input
+                                v-model.trim="level.level_id"
+                                type="text"
+                                inputmode="numeric"
+                                pattern="[0-9]+"
+                                maxlength="20"
+                                placeholder="12345678"
+                                required
+                            />
+                        </label>
+                    </div>
+
+                    <label>
+                        Level Author / Uploader
+                        <input
+                            v-model.trim="level.author"
+                            type="text"
+                            maxlength="100"
+                            placeholder="Level uploader"
+                            required
+                        />
+                    </label>
+
+                    <label>
+                        Creators
+                        <input
+                            v-model.trim="level.creators"
+                            type="text"
+                            maxlength="300"
+                            placeholder="Separate multiple creators with commas"
+                        />
+                    </label>
+
+                    <label>
+                        Verifier
+                        <input
+                            v-model.trim="level.verifier"
+                            type="text"
+                            maxlength="100"
+                            placeholder="Verifier username"
+                            required
+                        />
+                    </label>
+
+                    <label>
+                        Verification Video
+                        <input
+                            v-model.trim="level.verification_url"
+                            type="url"
+                            placeholder="https://www.youtube.com/watch?v=..."
+                            required
+                        />
+                    </label>
+
+                    <label>
+                        Percentage Required to Qualify
+                        <input
+                            v-model="level.percent_to_qualify"
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="0.01"
+                            placeholder="50"
+                            required
+                        />
+                    </label>
+
+                    <label>
+                        Copy Password
+                        <input
+                            v-model.trim="level.password"
+                            type="text"
+                            maxlength="100"
+                            placeholder="Leave empty if free to copy"
+                        />
+                    </label>
+
+                    <label>
+                        Additional Notes
+                        <textarea
+                            v-model.trim="level.notes"
+                            maxlength="2000"
+                            rows="4"
+                            placeholder="Other information for ZCL staff..."
+                        ></textarea>
+                    </label>
+
+                    <div
+                        v-if="message"
+                        class="submission-message"
+                        :class="{ error: isError }"
+                        role="status"
+                    >
+                        {{ message }}
+                    </div>
+
+                    <button
+                        class="submission-button"
+                        type="submit"
+                        :disabled="busy"
+                    >
+                        {{ busy ? 'Submitting...' : 'Submit Level' }}
+                    </button>
+                </form>
+
+                <p class="submission-footer">
+                    Submissions are not automatically accepted.
+                    ZCL staff must review and approve them first.
+                </p>
+            </section>
+        </main>
+    `,
+
+    async mounted() {
+        try {
+            const result = await fetchList();
+            this.levels = (result || [])
+                .map(([level]) => level?.name)
+                .filter(Boolean);
+        } catch (error) {
+            console.error('Could not load submission levels:', error);
+        } finally {
+            this.loadingLevels = false;
+        }
+    },
+
+    methods: {
+        async submitRecord() {
+            if (!isHttpUrl(this.record.video_url)) {
+                this.message = 'Please enter a valid HTTP or HTTPS video link.';
+                this.isError = true;
+                return;
+            }
+
+            const progress = Number(this.record.progress_percent);
+            const hz = Number(this.record.refresh_rate_hz);
+
+            if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+                this.message = 'Progress must be between 0 and 100.';
+                this.isError = true;
+                return;
+            }
+
+            if (!Number.isInteger(hz) || hz < 1 || hz > 1000) {
+                this.message = 'Refresh rate must be between 1 and 1000 Hz.';
+                this.isError = true;
+                return;
+            }
+
+            this.busy = true;
+            this.message = '';
+
+            try {
+                const { error } = await supabase
+                    .from('record_submissions')
+                    .insert({
+                        username: this.record.username,
+                        level_name: this.record.level_name,
+                        progress_percent: progress,
+                        video_url: this.record.video_url,
+                        refresh_rate_hz: hz,
+                        notes: this.record.notes || null,
+                    });
+
+                if (error) throw error;
+
+                this.message = 'Record submitted successfully! It is now waiting for staff review.';
+                this.isError = false;
+
+                this.record = {
+                    username: '',
+                    level_name: '',
+                    progress_percent: '',
+                    video_url: '',
+                    refresh_rate_hz: '',
+                    notes: '',
+                };
+            } catch (error) {
+                console.error('Record submission failed:', error);
+                this.message = error.message || 'Could not submit your record. Please try again.';
+                this.isError = true;
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async submitLevel() {
+            if (!isHttpUrl(this.level.verification_url)) {
+                this.message = 'Please enter a valid HTTP or HTTPS verification link.';
+                this.isError = true;
+                return;
+            }
+
+            const qualify = Number(this.level.percent_to_qualify);
+
+            if (!Number.isFinite(qualify) || qualify < 0 || qualify > 100) {
+                this.message = 'The qualifying percentage must be between 0 and 100.';
+                this.isError = true;
+                return;
+            }
+
+            this.busy = true;
+            this.message = '';
+
+            try {
+                const { error } = await supabase
+                    .from('level_submissions')
+                    .insert({
+                        submitter_username: this.level.submitter_username,
+                        level_name: this.level.level_name,
+                        level_id: this.level.level_id,
+                        author: this.level.author,
+                        creators: this.level.creators || null,
+                        verifier: this.level.verifier,
+                        verification_url: this.level.verification_url,
+                        percent_to_qualify: qualify,
+                        password: this.level.password || null,
+                        notes: this.level.notes || null,
+                    });
+
+                if (error) throw error;
+
+                this.message = 'Level submitted successfully! It is now waiting for staff review.';
+                this.isError = false;
+
+                this.level = {
+                    submitter_username: '',
+                    level_name: '',
+                    level_id: '',
+                    author: '',
+                    creators: '',
+                    verifier: '',
+                    verification_url: '',
+                    percent_to_qualify: '',
+                    password: '',
+                    notes: '',
+                };
+            } catch (error) {
+                console.error('Level submission failed:', error);
+                this.message = error.message || 'Could not submit your level. Please try again.';
+                this.isError = true;
+            } finally {
+                this.busy = false;
+            }
+        },
+    },
+};
