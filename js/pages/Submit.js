@@ -14,7 +14,7 @@ async function uploadZclFile(file, folder) {
 
 async function uploadRawFootage(file, folder) {
     if (!file) throw new Error('Upload the required raw gameplay footage file.');
-    if (!file.type.startsWith('video/')) throw new Error('Raw footage must be a video file.');
+    if (file.type && !file.type.startsWith('video/')) throw new Error('Raw footage must be a video file.');
     if (file.size > 100 * 1024 * 1024) throw new Error('Raw footage must be 100 MB or smaller.');
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100) || 'raw-footage';
     const path = folder + '/' + Date.now() + '-' + safeName;
