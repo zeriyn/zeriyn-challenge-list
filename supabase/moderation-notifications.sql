@@ -51,14 +51,14 @@ create or replace function public.zcl_require_raw_submission_footage()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $$
 begin
     if nullif(trim(new.raw_footage_path), '') is null then
         raise exception 'Raw gameplay footage is required for every submission.';
     end if;
     return new;
 end;
-$;
+$$;
 
 drop trigger if exists zcl_require_record_raw_footage on public.record_submissions;
 create trigger zcl_require_record_raw_footage
