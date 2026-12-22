@@ -485,30 +485,36 @@ export default {
                 ...managedRecordRows,
                 ...(approvedRecordsResult.data || []),
             ].map(recordKey));
-            const missingBundledRecords = (bundledForRecords || [])
-                .filter(([level]) => level)
-                .flatMap(([level]) => (level.records || []).map((record) => ({
-                    level_id: String(level.id),
-                    level_name: level.name,
-                    username: String(record.user || '').trim(),
-                    progress_percent: Number(record.percent),
-                    video_url: String(record.link || ''),
-                    refresh_rate_hz: Number(record.hz || 60),
-                    mobile: Boolean(record.mobile),
-                })))
-                .filter((record) => {
-                    const key = recordKey(record);
-                    if (!record.username || !record.video_url || knownRecordKeys.has(key)) return false;
-                    knownRecordKeys.add(key);
-                    return true;
-                });
-
-            if (missingBundledRecords.length) {
-                const inserted = await supabase.from('zcl_records').insert(missingBundledRecords).select('*');
-                if (inserted.error) {
-                    throw new Error('Could not sync the original list completions into Staff: ' + inserted.error.message);
+            // Import bundled sample records only during the one-time list migration.
+            // Do not recreate deleted sample records on every Staff refresh.
+            if (listStateResult.data?.list_sync_v2_done !== true) {
+                const missingBundledRecords = (bundledForRecords || [])
+                    .filter(([level]) => level)
+                    .flatMap(([level]) => (level.records || []).map((record) => ({
+                        level_id: String(level.id),
+                        level_name: level.name,
+                        username: String(record.user || '').trim(),
+                        progress_percent: Number(record.percent),
+                        video_url: String(record.link || ''),
+                        refresh_rate_hz: Number(record.hz || 60),
+                        mobile: Boolean(record.mobile),
+                    })))
+                    .filter((record) => {
+                        const key = recordKey(record);
+                        if (!record.username || !record.video_url || knownRecordKeys.has(key)) return false;
+                        knownRecordKeys.add(key);
+                        return true;
+                    });
+    
+                if (missingBundledRecords.length) {
+                    const inserted = await supabase.from('zcl_records').insert(missingBundledRecords).select('*');
+                    if (inserted.error) {
+                        throw new Error('Could not sync the original list completions into Staff: ' + inserted.error.message);
+                    }
+                    managedRecordRows = [...managedRecordRows, ...(inserted.data || [])];
                 }
-                managedRecordRows = [...managedRecordRows, ...(inserted.data || [])];
+    
+    
             }
 
             const managed = managedRecordRows.map((record) => ({ ...record, source: 'staff_record' }));
