@@ -512,3 +512,18 @@
         font-size: 0.75rem;
     }
 }
+
+
+/* Member profile */
+.profile-avatar-preview {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 1.25rem;
+}
+.profile-avatar-preview img {
+    width: 6rem;
+    height: 6rem;
+    border: 1px solid #88888866;
+    border-radius: 50%;
+    object-fit: cover;
+}
