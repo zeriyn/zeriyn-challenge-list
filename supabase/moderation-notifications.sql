@@ -13,12 +13,12 @@ values (
     'zcl-private-evidence',
     'zcl-private-evidence',
     false,
-    1073741824,
+    104857600,
     array['video/mp4','video/webm','video/quicktime','video/x-m4v','video/ogg']
 )
 on conflict (id) do update
 set public = false,
-    file_size_limit = 1073741824,
+    file_size_limit = 104857600,
     allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "ZCL members upload own private raw footage" on storage.objects;
