@@ -678,39 +678,27 @@ export default {
             try {
                 let target = level;
 
-                // Bundled sample entries have no database ID. Import the current list
-                // automatically so the first Remove click can work on them too.
+                // Seed/repair the editable list before deleting a bundled entry.
                 if (!this.listImported || !target.id) {
                     this.busy = false;
                     const imported = await this.importCurrentList();
                     if (!imported || !this.listImported) {
-                        throw new Error('The current list could not be imported. Check the staff-management SQL migration and try again.');
+                        throw new Error('The list could not be synchronized. Check the new list/profile SQL migration in Supabase and try again.');
                     }
                     target = this.levels.find((item) =>
                         String(item.level_id) === String(level.level_id) ||
                         String(item.name || '').trim().toLowerCase() === String(level.name || '').trim().toLowerCase()
                     );
                     this.busy = true;
-                    if (!target?.id) throw new Error('The level was not found after importing the list. Refresh the staff panel and try again.');
+                    if (!target?.id) throw new Error('The level was not found after synchronizing the list.');
                 }
 
-                const { data, error } = await supabase
-                    .from('zcl_list_entries')
-                    .delete()
-                    .eq('id', target.id)
-                    .select('id');
+                const { data, error } = await supabase.rpc('zcl_staff_delete_level', {
+                    p_level_entry_id: target.id,
+                });
                 if (error) throw error;
-                if (!data || data.length === 0) {
-                    throw new Error('No level was removed. Check that your account still has staff permissions and the staff-management SQL migration was run.');
-                }
-
-                const remaining = this.levels.filter((item) => item.id !== target.id);
-                for (let i = 0; i < remaining.length; i++) {
-                    const result = await supabase
-                        .from('zcl_list_entries')
-                        .update({ rank: i + 1 })
-                        .eq('id', remaining[i].id);
-                    if (result.error) throw result.error;
+                if (data !== true) {
+                    throw new Error('The database did not remove a level. Confirm that your account has staff permissions and run the latest list/profile fix SQL migration.');
                 }
 
                 if (this.levelDraft.id === target.id) this.cancelLevelEdit();
