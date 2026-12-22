@@ -3,8 +3,7 @@ import { fetchStaticList, fetchSiteSettings } from '../content.js';
 
 async function uploadZclFile(file, folder) {
     if (!file) return null;
-    const maxSize = folder.includes('thumbnails') ? 10 * 1024 * 1024 : 100 * 1024 * 1024;
-    if (file.size > maxSize) throw new Error(folder.includes('thumbnails') ? 'Images must be 10 MB or smaller.' : 'Evidence files must be 100 MB or smaller.');
+    if (file.size > 100 * 1024 * 1024) throw new Error('Evidence files must be 100 MB or smaller.');
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100) || 'upload';
     const path = folder + '/' + Date.now() + '-' + safeName;
     const { data, error } = await supabase.storage.from('zcl-uploads').upload(path, file, { upsert: false, contentType: file.type || undefined });
@@ -14,7 +13,7 @@ async function uploadZclFile(file, folder) {
 
 const emptyLevel = () => ({
     id: null, rank: 1, name: '', level_id: '', author: '', creators: '',
-    verifier: '', verification_url: '', showcase_url: '', thumbnail_url: '',
+    verifier: '', verification_url: '', showcase_url: '',
     percent_to_qualify: 100, password: '', is_legacy: false,
 });
 
@@ -39,7 +38,6 @@ export default {
         levels: [],
         listImported: false,
         levelDraft: emptyLevel(),
-        thumbnailFile: null,
         verificationFile: null,
         recordFile: null,
         editingLevel: false,
@@ -400,7 +398,6 @@ export default {
                             verifier: level.verifier || '',
                             verification_url: level.verification || '',
                             showcase_url: level.showcase || null,
-                            thumbnail_url: level.thumbnail || null,
                             percent_to_qualify: Number(level.percentToQualify || 100),
                             password: level.password || '',
                             is_legacy: false,
@@ -424,7 +421,6 @@ export default {
                         verifier: item.verifier || '',
                         verification_url: item.verification_url || '',
                         showcase_url: null,
-                        thumbnail_url: item.thumbnail_url || null,
                         percent_to_qualify: Number(item.percent_to_qualify || 100),
                         password: item.password || '',
                         is_legacy: false,
@@ -669,7 +665,6 @@ export default {
 
         cancelLevelEdit() {
             this.editingLevel = false;
-            this.thumbnailFile = null;
             this.verificationFile = null;
             this.levelDraft = { ...emptyLevel(), rank: this.levels.length + 1 };
         },
@@ -684,8 +679,6 @@ export default {
                 if (!this.levelDraft.verification_url.trim() && !this.verificationFile) throw new Error('Add a verification video link or upload a video file.');
                 let verificationUrl = this.levelDraft.verification_url.trim();
                 if (this.verificationFile) verificationUrl = await uploadZclFile(this.verificationFile, 'staff/verifications/' + this.session.user.id);
-                let thumbnailUrl = this.levelDraft.thumbnail_url.trim() || null;
-                if (this.thumbnailFile) thumbnailUrl = await uploadZclFile(this.thumbnailFile, 'staff/thumbnails/' + this.session.user.id);
                 const payload = {
                     name: this.levelDraft.name,
                     level_id: String(this.levelDraft.level_id),
@@ -694,7 +687,6 @@ export default {
                     verifier: this.levelDraft.verifier || '',
                     verification_url: verificationUrl,
                     showcase_url: this.levelDraft.showcase_url || null,
-                    thumbnail_url: thumbnailUrl,
                     percent_to_qualify: Number(this.levelDraft.percent_to_qualify),
                     password: this.levelDraft.password || '',
                     is_legacy: Boolean(this.levelDraft.is_legacy),
