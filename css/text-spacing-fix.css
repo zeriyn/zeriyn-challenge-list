@@ -48,3 +48,19 @@ p::before,p::after,dt::before,dt::after,
     .page-list .list-container,.page-list .level-container,.page-list .meta-container { min-width: 0; padding: 1rem; }
     .page-list .level-container .level { max-width: none; padding-right: 0; }
 }
+
+
+/* Small white crown shown beside ZCL moderator names. */
+.zcl-member-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28em;
+}
+.zcl-moderator-crown {
+    display: inline-block;
+    color: #fff;
+    font-size: 0.78em;
+    line-height: 1;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    vertical-align: 0.08em;
+}
