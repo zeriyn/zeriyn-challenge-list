@@ -385,7 +385,15 @@ export default {
             try {
                 const existing = await supabase.from('zcl_list_entries').select('id').limit(1);
                 if (existing.error) throw existing.error;
-                if (existing.data && existing.data.length) throw new Error('The database list already has entries. Refresh the page instead of importing again.');
+                if (existing.data && existing.data.length) {
+                    const state = await supabase.from('zcl_site_settings').upsert({
+                        id: true, list_initialized: true, updated_at: new Date().toISOString(),
+                    });
+                    if (state.error) throw state.error;
+                    await this.loadManagement();
+                    this.setMessage('Found an existing managed list and enabled the editor.');
+                    return;
+                }
 
                 const [staticEntries, approvedLevelsResult] = await Promise.all([
                     fetchStaticList(),
@@ -422,7 +430,7 @@ export default {
                 });
                 if (initialized.error) throw initialized.error;
 
-                const recordRows = valid.flatMap(([level]) => (level.records || []).map((record) => ({
+                const recordRows = staticEntries.filter(([level]) => level).flatMap(([level]) => (level.records || []).map((record) => ({
                     level_id: String(level.id),
                     level_name: level.name,
                     username: record.user,
