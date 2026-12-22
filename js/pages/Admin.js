@@ -1,17 +1,41 @@
 import { supabase } from '../supabase.js';
+import { fetchStaticList, fetchSiteSettings } from '../content.js';
+
+const emptyLevel = () => ({
+    id: null, rank: 0, name: '', level_id: '', author: '', creators: '',
+    verifier: '', verification_url: '', showcase_url: '',
+    percent_to_qualify: 100, password: '', is_legacy: false,
+});
+
+const emptyRecord = () => ({
+    id: null, source: 'staff_record', username: '', level_id: '',
+    level_name: '', progress_percent: 100, video_url: '',
+    refresh_rate_hz: 360, mobile: false,
+});
 
 export default {
     data: () => ({
         loading: true,
         busy: false,
-        busyId: null,
         session: null,
         isAdmin: false,
         email: '',
         password: '',
-        activeTab: 'records',
-        records: [],
+        activeTab: 'submissions',
+        submissionTab: 'records',
+        pendingRecords: [],
+        pendingLevels: [],
         levels: [],
+        listImported: false,
+        levelDraft: emptyLevel(),
+        editingLevel: false,
+        records: [],
+        recordDraft: emptyRecord(),
+        editingRecord: false,
+        editorsText: '',
+        requirementsText: '',
+        bans: [],
+        banDraft: { username: '', reason: '' },
         message: '',
         isError: false,
     }),
@@ -21,38 +45,31 @@ export default {
             <section class="submission-shell admin-shell">
                 <div class="submission-heading">
                     <p class="submission-kicker">ZCL STAFF</p>
-                    <h1>Admin Dashboard</h1>
-                    <p>Review record and level submissions.</p>
+                    <h1>Staff Control Panel</h1>
+                    <p>Manage the list, player records, submissions, staff display, and bans.</p>
                 </div>
 
-                <div v-if="loading" class="admin-loading">Loading admin dashboard...</div>
+                <div v-if="loading" class="admin-loading">Loading staff panel...</div>
 
                 <form v-else-if="!session" class="submission-form admin-login" @submit.prevent="login">
                     <h2>Staff Login</h2>
-                    <p class="form-description">Sign in with your ZCL administrator account.</p>
-                    <label>
-                        Email
-                        <input v-model.trim="email" type="email" autocomplete="username" required />
-                    </label>
-                    <label>
-                        Password
-                        <input v-model="password" type="password" autocomplete="current-password" required />
-                    </label>
-                    <div v-if="message" class="submission-message" :class="{ error: isError }" role="status">{{ message }}</div>
+                    <p class="form-description">Sign in with your ZCL staff account.</p>
+                    <label>Email<input v-model.trim="email" type="email" autocomplete="username" required /></label>
+                    <label>Password<input v-model="password" type="password" autocomplete="current-password" required /></label>
+                    <div v-if="message" class="submission-message" :class="{ error: isError }">{{ message }}</div>
                     <button class="submission-button" type="submit" :disabled="busy">{{ busy ? 'Signing in...' : 'Sign In' }}</button>
                 </form>
 
                 <div v-else-if="!isAdmin" class="submission-form">
                     <h2>Access Denied</h2>
-                    <p>This account is not registered as a ZCL administrator.</p>
-                    <div v-if="message" class="submission-message error">{{ message }}</div>
+                    <p>This account is not registered as ZCL staff.</p>
                     <button class="submission-button" type="button" @click="logout">Sign Out</button>
                 </div>
 
                 <section v-else class="admin-content">
                     <div class="admin-toolbar">
                         <div>
-                            <h2>Pending Submissions</h2>
+                            <h2>Management</h2>
                             <p class="form-description">Signed in as {{ session.user.email }}</p>
                         </div>
                         <div class="admin-toolbar-actions">
@@ -61,63 +78,192 @@ export default {
                         </div>
                     </div>
 
-                    <div class="submission-tabs">
-                        <button type="button" :class="{ active: activeTab === 'records' }" @click="activeTab = 'records'">Records ({{ records.length }})</button>
-                        <button type="button" :class="{ active: activeTab === 'levels' }" @click="activeTab = 'levels'">Levels ({{ levels.length }})</button>
-                    </div>
+                    <nav class="admin-main-tabs">
+                        <button v-for="tab in tabs" :key="tab.id" type="button"
+                            :class="{ active: activeTab === tab.id }" @click="activeTab = tab.id">
+                            {{ tab.label }}
+                        </button>
+                    </nav>
 
                     <div v-if="message" class="submission-message" :class="{ error: isError }" role="status">{{ message }}</div>
 
-                    <div v-if="activeTab === 'records'">
-                        <p v-if="records.length === 0" class="admin-empty">There are no pending record submissions.</p>
-                        <article v-for="item in records" :key="item.id" class="admin-submission-card">
-                            <div class="admin-card-heading">
-                                <h3>{{ item.username }} — {{ item.progress_percent }}%</h3>
-                                <span class="admin-status">PENDING</span>
-                            </div>
-                            <dl class="admin-details">
-                                <div><dt>Level</dt><dd>{{ item.level_name }}</dd></div>
-                                <div><dt>Refresh Rate</dt><dd>{{ item.refresh_rate_hz }} Hz</dd></div>
-                                <div><dt>Submitted</dt><dd>{{ formatDate(item.submitted_at) }}</dd></div>
-                                <div v-if="item.notes"><dt>Notes</dt><dd>{{ item.notes }}</dd></div>
-                            </dl>
-                            <a class="admin-proof-link" :href="item.video_url" target="_blank" rel="noopener noreferrer">Open video proof</a>
-                            <div class="admin-card-actions">
-                                <button class="submission-button" type="button" @click="review('record_submissions', item, 'approved')" :disabled="busy">Approve</button>
-                                <button class="submission-secondary-button" type="button" @click="review('record_submissions', item, 'rejected')" :disabled="busy">Reject</button>
-                            </div>
-                        </article>
-                    </div>
+                    <section v-if="activeTab === 'submissions'">
+                        <div class="submission-tabs">
+                            <button type="button" :class="{ active: submissionTab === 'records' }" @click="submissionTab = 'records'">
+                                Record Submissions ({{ pendingRecords.length }})
+                            </button>
+                            <button type="button" :class="{ active: submissionTab === 'levels' }" @click="submissionTab = 'levels'">
+                                Level Submissions ({{ pendingLevels.length }})
+                            </button>
+                        </div>
 
-                    <div v-else>
-                        <p v-if="levels.length === 0" class="admin-empty">There are no pending level submissions.</p>
-                        <article v-for="item in levels" :key="item.id" class="admin-submission-card">
-                            <div class="admin-card-heading">
-                                <h3>{{ item.level_name }}</h3>
-                                <span class="admin-status">PENDING</span>
+                        <template v-if="submissionTab === 'records'">
+                            <p v-if="!pendingRecords.length" class="admin-empty">There are no pending record submissions.</p>
+                            <article v-for="item in pendingRecords" :key="item.id" class="admin-submission-card">
+                                <div class="admin-card-heading"><h3>{{ item.username }} — {{ item.progress_percent }}%</h3><span class="admin-status">PENDING</span></div>
+                                <dl class="admin-details">
+                                    <div><dt>Level</dt><dd>{{ item.level_name }}</dd></div>
+                                    <div><dt>Refresh Rate</dt><dd>{{ item.refresh_rate_hz }} Hz</dd></div>
+                                    <div><dt>Submitted</dt><dd>{{ formatDate(item.submitted_at) }}</dd></div>
+                                    <div v-if="item.notes"><dt>Notes</dt><dd>{{ item.notes }}</dd></div>
+                                </dl>
+                                <a class="admin-proof-link" :href="item.video_url" target="_blank" rel="noopener noreferrer">Open video proof</a>
+                                <div class="admin-card-actions">
+                                    <button class="submission-button" type="button" @click="review('record_submissions', item, 'approved')" :disabled="busy">Approve</button>
+                                    <button class="submission-secondary-button" type="button" @click="review('record_submissions', item, 'rejected')" :disabled="busy">Reject</button>
+                                </div>
+                            </article>
+                        </template>
+
+                        <template v-else>
+                            <p v-if="!pendingLevels.length" class="admin-empty">There are no pending level submissions.</p>
+                            <article v-for="item in pendingLevels" :key="item.id" class="admin-submission-card">
+                                <div class="admin-card-heading"><h3>{{ item.level_name }}</h3><span class="admin-status">PENDING</span></div>
+                                <dl class="admin-details">
+                                    <div><dt>Level ID</dt><dd>{{ item.level_id }}</dd></div>
+                                    <div><dt>Submitter</dt><dd>{{ item.submitter_username }}</dd></div>
+                                    <div><dt>Author</dt><dd>{{ item.author }}</dd></div>
+                                    <div><dt>Creators</dt><dd>{{ item.creators || 'Not provided' }}</dd></div>
+                                    <div><dt>Verifier</dt><dd>{{ item.verifier }}</dd></div>
+                                    <div><dt>Qualifying Percentage</dt><dd>{{ item.percent_to_qualify }}%</dd></div>
+                                    <div><dt>Password</dt><dd>{{ item.password || 'Free to copy' }}</dd></div>
+                                    <div><dt>Submitted</dt><dd>{{ formatDate(item.submitted_at) }}</dd></div>
+                                </dl>
+                                <a class="admin-proof-link" :href="item.verification_url" target="_blank" rel="noopener noreferrer">Open verification video</a>
+                                <div class="admin-card-actions">
+                                    <button class="submission-button" type="button" @click="review('level_submissions', item, 'approved')" :disabled="busy">Approve</button>
+                                    <button class="submission-secondary-button" type="button" @click="review('level_submissions', item, 'rejected')" :disabled="busy">Reject</button>
+                                </div>
+                            </article>
+                        </template>
+                    </section>
+
+                    <section v-else-if="activeTab === 'list'" class="admin-section">
+                        <div class="admin-section-heading">
+                            <div><h2>List Editor</h2><p class="form-description">Add levels, edit their information, change their order, or remove them from the public list.</p></div>
+                            <button v-if="!listImported" class="submission-button" type="button" @click="importCurrentList" :disabled="busy">Import Current List</button>
+                        </div>
+                        <p v-if="!listImported" class="admin-notice">The public list is still using the bundled template data. Import it once to enable database editing. This does not delete the existing list.</p>
+
+                        <form class="admin-editor-form" @submit.prevent="saveLevel">
+                            <h3>{{ editingLevel ? 'Edit Level' : 'Add a Level' }}</h3>
+                            <div class="admin-form-grid">
+                                <label>Level Name<input v-model.trim="levelDraft.name" maxlength="120" required /></label>
+                                <label>Geometry Dash Level ID<input v-model.trim="levelDraft.level_id" maxlength="30" required /></label>
+                                <label>Author / Uploader<input v-model.trim="levelDraft.author" maxlength="100" /></label>
+                                <label>Creators (comma separated)<input v-model.trim="levelDraft.creators" placeholder="Creator 1, Creator 2" /></label>
+                                <label>Verifier<input v-model.trim="levelDraft.verifier" maxlength="100" /></label>
+                                <label>Qualifying Percentage<input v-model.number="levelDraft.percent_to_qualify" type="number" min="0" max="100" step="0.01" required /></label>
+                                <label>Verification Video URL<input v-model.trim="levelDraft.verification_url" type="url" required /></label>
+                                <label>Showcase Video URL (optional)<input v-model.trim="levelDraft.showcase_url" type="url" /></label>
+                                <label>Password<input v-model.trim="levelDraft.password" maxlength="100" /></label>
                             </div>
-                            <dl class="admin-details">
-                                <div><dt>Level ID</dt><dd>{{ item.level_id }}</dd></div>
-                                <div><dt>Submitter</dt><dd>{{ item.submitter_username }}</dd></div>
-                                <div><dt>Author</dt><dd>{{ item.author }}</dd></div>
-                                <div><dt>Creators</dt><dd>{{ item.creators || 'Not provided' }}</dd></div>
-                                <div><dt>Verifier</dt><dd>{{ item.verifier }}</dd></div>
-                                <div><dt>Qualifying Percentage</dt><dd>{{ item.percent_to_qualify }}%</dd></div>
-                                <div><dt>Password</dt><dd>{{ item.password || 'Free to copy' }}</dd></div>
-                                <div><dt>Submitted</dt><dd>{{ formatDate(item.submitted_at) }}</dd></div>
-                                <div v-if="item.notes"><dt>Notes</dt><dd>{{ item.notes }}</dd></div>
-                            </dl>
-                            <a class="admin-proof-link" :href="item.verification_url" target="_blank" rel="noopener noreferrer">Open verification video</a>
+                            <label class="admin-inline-check"><input v-model="levelDraft.is_legacy" type="checkbox" /> Mark as Legacy</label>
                             <div class="admin-card-actions">
-                                <button class="submission-button" type="button" @click="review('level_submissions', item, 'approved')" :disabled="busy">Approve</button>
-                                <button class="submission-secondary-button" type="button" @click="review('level_submissions', item, 'rejected')" :disabled="busy">Reject</button>
+                                <button class="submission-button" type="submit" :disabled="busy || !listImported">{{ editingLevel ? 'Save Level' : 'Add Level' }}</button>
+                                <button v-if="editingLevel" class="submission-secondary-button" type="button" @click="cancelLevelEdit">Cancel</button>
                             </div>
-                        </article>
-                    </div>
+                        </form>
+
+                        <div class="admin-table-wrap">
+                            <table class="admin-table">
+                                <thead><tr><th>Rank</th><th>Level</th><th>ID</th><th>Actions</th></tr></thead>
+                                <tbody>
+                                    <tr v-for="(level, index) in levels" :key="level.id || level.level_id">
+                                        <td>{{ index + 1 }}</td><td>{{ level.name }} <span v-if="level.is_legacy" class="admin-status">LEGACY</span></td><td>{{ level.level_id }}</td>
+                                        <td class="admin-row-actions">
+                                            <button type="button" @click="editLevel(level)">Edit</button>
+                                            <button type="button" @click="moveLevel(index, -1)" :disabled="index === 0 || busy">↑</button>
+                                            <button type="button" @click="moveLevel(index, 1)" :disabled="index === levels.length - 1 || busy">↓</button>
+                                            <button type="button" class="danger" @click="deleteLevel(level)" :disabled="busy">Remove</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section v-else-if="activeTab === 'records'" class="admin-section">
+                        <div class="admin-section-heading"><div><h2>Completions & Records</h2><p class="form-description">Add records manually, correct a player's progress, or remove invalid records. A record at 100% counts as a completion.</p></div></div>
+                        <form class="admin-editor-form" @submit.prevent="saveRecord">
+                            <h3>{{ editingRecord ? 'Edit Record' : 'Add Completion / Progress' }}</h3>
+                            <div class="admin-form-grid">
+                                <label>Player Username<input v-model.trim="recordDraft.username" maxlength="50" required /></label>
+                                <label>Level<select v-model="recordDraft.level_id" required><option value="" disabled>Select a level</option><option v-for="level in levels" :key="level.level_id" :value="String(level.level_id)">{{ level.name }}</option></select></label>
+                                <label>Progress Percentage<input v-model.number="recordDraft.progress_percent" type="number" min="0" max="100" step="0.01" required /></label>
+                                <label>Refresh Rate (Hz)<input v-model.number="recordDraft.refresh_rate_hz" type="number" min="1" max="1000" required /></label>
+                                <label class="admin-span-all">Video Proof URL<input v-model.trim="recordDraft.video_url" type="url" required /></label>
+                            </div>
+                            <label class="admin-inline-check"><input v-model="recordDraft.mobile" type="checkbox" /> Played on mobile</label>
+                            <div class="admin-card-actions">
+                                <button class="submission-button" type="submit" :disabled="busy">{{ editingRecord ? 'Save Record' : 'Add Record' }}</button>
+                                <button v-if="editingRecord" class="submission-secondary-button" type="button" @click="cancelRecordEdit">Cancel</button>
+                            </div>
+                        </form>
+                        <div class="admin-table-wrap">
+                            <table class="admin-table">
+                                <thead><tr><th>Player</th><th>Level</th><th>Progress</th><th>Hz</th><th>Source</th><th>Actions</th></tr></thead>
+                                <tbody>
+                                    <tr v-for="record in records" :key="record.source + record.id">
+                                        <td>{{ record.username }}</td><td>{{ record.level_name }}</td><td>{{ record.progress_percent }}%</td><td>{{ record.refresh_rate_hz }}</td><td>{{ record.source === 'approved_submission' ? 'Approved submission' : 'Staff entry' }}</td>
+                                        <td class="admin-row-actions"><button type="button" @click="editRecord(record)">Edit</button><button type="button" class="danger" @click="deleteRecord(record)" :disabled="busy">Delete</button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p v-if="!records.length" class="admin-empty">No managed or approved records were found.</p>
+                    </section>
+
+                    <section v-else-if="activeTab === 'site'" class="admin-section">
+                        <h2>Site Content & Submission Requirements</h2>
+                        <p class="form-description">Changes here appear on the public list page. Keep one item per line.</p>
+                        <form class="admin-editor-form" @submit.prevent="saveSiteSettings">
+                            <label>List Editors <span class="admin-help">Format each line as: role | name | profile URL</span>
+                                <textarea v-model="editorsText" rows="7" placeholder="owner | Zeriyn | https://..."></textarea>
+                            </label>
+                            <label>Record Submission Requirements <span class="admin-help">One requirement per line.</span>
+                                <textarea v-model="requirementsText" rows="12" placeholder="Include the full completion..."></textarea>
+                            </label>
+                            <button class="submission-button" type="submit" :disabled="busy">Save Public Site Content</button>
+                        </form>
+                    </section>
+
+                    <section v-else-if="activeTab === 'bans'" class="admin-section">
+                        <h2>Submission Bans</h2>
+                        <p class="form-description">Banned Geometry Dash usernames cannot send new record or level submissions. This does not ban someone from Discord or prevent alternate usernames.</p>
+                        <form class="admin-editor-form" @submit.prevent="banUser">
+                            <div class="admin-form-grid">
+                                <label>Geometry Dash Username<input v-model.trim="banDraft.username" maxlength="50" required /></label>
+                                <label>Reason<input v-model.trim="banDraft.reason" maxlength="500" placeholder="Reason for the ban" /></label>
+                            </div>
+                            <button class="submission-button" type="submit" :disabled="busy">Ban Username</button>
+                        </form>
+                        <div class="admin-table-wrap">
+                            <table class="admin-table">
+                                <thead><tr><th>Username</th><th>Reason</th><th>Date</th><th>Action</th></tr></thead>
+                                <tbody>
+                                    <tr v-for="ban in bans" :key="ban.id"><td>{{ ban.username }}</td><td>{{ ban.reason || 'Not specified' }}</td><td>{{ formatDate(ban.created_at) }}</td><td><button type="button" class="danger" @click="unbanUser(ban)" :disabled="busy">Unban</button></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p v-if="!bans.length" class="admin-empty">There are no banned usernames.</p>
+                    </section>
                 </section>
             </section>
         </main>
     `,
+
+    computed: {
+        tabs() {
+            return [
+                { id: 'submissions', label: 'Submissions' },
+                { id: 'list', label: 'List Editor' },
+                { id: 'records', label: 'Completions' },
+                { id: 'site', label: 'Site Settings' },
+                { id: 'bans', label: 'Bans' },
+            ];
+        },
+    },
 
     async mounted() {
         try {
@@ -126,36 +272,33 @@ export default {
             this.session = data.session;
             if (this.session) await this.loadDashboard();
         } catch (error) {
-            this.message = error.message || 'Could not load your session.';
-            this.isError = true;
+            this.setMessage(error.message || 'Could not load your session.', true);
         } finally {
             this.loading = false;
         }
     },
 
     methods: {
+        setMessage(message, isError = false) {
+            this.message = message;
+            this.isError = isError;
+        },
+
         formatDate(value) {
             return value ? new Date(value).toLocaleString() : 'Unknown';
         },
 
         async login() {
             this.busy = true;
-            this.message = '';
-            this.isError = false;
-
+            this.setMessage('');
             try {
-                const { data, error } = await supabase.auth.signInWithPassword({
-                    email: this.email,
-                    password: this.password,
-                });
+                const { data, error } = await supabase.auth.signInWithPassword({ email: this.email, password: this.password });
                 if (error) throw error;
-
                 this.session = data.session;
                 this.password = '';
                 await this.loadDashboard();
             } catch (error) {
-                this.message = error.message || 'Could not sign in.';
-                this.isError = true;
+                this.setMessage(error.message || 'Could not sign in.', true);
             } finally {
                 this.busy = false;
             }
@@ -164,36 +307,346 @@ export default {
         async loadDashboard() {
             const { data, error } = await supabase.rpc('is_zcl_admin');
             if (error) throw error;
-
             this.isAdmin = data === true;
             if (!this.isAdmin) {
-                this.message = 'This account does not have ZCL administrator permissions.';
-                this.isError = true;
+                this.setMessage('This account does not have ZCL staff permissions.', true);
                 return;
             }
-
             await this.refresh();
         },
 
         async refresh() {
             this.busy = true;
-            this.message = '';
-            this.isError = false;
-
+            this.setMessage('');
             try {
-                const [recordResult, levelResult] = await Promise.all([
+                const [recordsResult, levelsResult] = await Promise.all([
                     supabase.from('record_submissions').select('*').eq('status', 'pending').order('submitted_at', { ascending: false }),
                     supabase.from('level_submissions').select('*').eq('status', 'pending').order('submitted_at', { ascending: false }),
                 ]);
-
-                if (recordResult.error) throw recordResult.error;
-                if (levelResult.error) throw levelResult.error;
-
-                this.records = recordResult.data || [];
-                this.levels = levelResult.data || [];
+                if (recordsResult.error) throw recordsResult.error;
+                if (levelsResult.error) throw levelsResult.error;
+                this.pendingRecords = recordsResult.data || [];
+                this.pendingLevels = levelsResult.data || [];
+                await this.loadManagement();
             } catch (error) {
-                this.message = error.message || 'Could not load pending submissions.';
-                this.isError = true;
+                this.setMessage(error.message || 'Could not refresh the dashboard.', true);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async loadManagement() {
+            const [levelsResult, managedRecordsResult, approvedRecordsResult, bansResult, settings] = await Promise.all([
+                supabase.from('zcl_list_entries').select('*').order('rank', { ascending: true }),
+                supabase.from('zcl_records').select('*').order('created_at', { ascending: false }),
+                supabase.from('record_submissions').select('*').eq('status', 'approved').order('submitted_at', { ascending: false }),
+                supabase.from('zcl_bans').select('*').order('created_at', { ascending: false }),
+                fetchSiteSettings(),
+            ]);
+            for (const result of [levelsResult, managedRecordsResult, approvedRecordsResult, bansResult]) {
+                if (result.error) throw new Error('Staff-management database setup is incomplete. Run supabase/staff-management.sql in your Supabase SQL Editor. Details: ' + result.error.message);
+            }
+
+            this.listImported = (levelsResult.data || []).length > 0;
+            if (this.listImported) {
+                this.levels = levelsResult.data || [];
+            } else {
+                const bundled = await fetchStaticList();
+                this.levels = (bundled || []).filter(([level]) => level).map(([level], index) => ({
+                    id: null, rank: index + 1, level_id: String(level.id), name: level.name,
+                    author: level.author || '', creators: level.creators || [], verifier: level.verifier || '',
+                    verification_url: level.verification || '', showcase_url: level.showcase || '',
+                    percent_to_qualify: Number(level.percentToQualify || 100), password: level.password || '',
+                    is_legacy: false,
+                }));
+            }
+
+            const managed = (managedRecordsResult.data || []).map((record) => ({ ...record, source: 'staff_record' }));
+            const approved = (approvedRecordsResult.data || []).map((record) => ({
+                ...record,
+                source: 'approved_submission',
+                progress_percent: record.progress_percent,
+                level_id: this.levels.find((level) => String(level.name).toLowerCase() === String(record.level_name).toLowerCase())?.level_id || '',
+            }));
+            this.records = [...managed, ...approved].sort((a, b) =>
+                new Date(b.created_at || b.submitted_at || 0) - new Date(a.created_at || a.submitted_at || 0)
+            );
+            this.bans = bansResult.data || [];
+            this.editorsText = (settings.editors || []).map((editor) =>
+                [editor.role || 'helper', editor.name || '', editor.link || ''].join(' | ')
+            ).join('\n');
+            this.requirementsText = (settings.requirements || []).join('\n');
+        },
+
+        async importCurrentList() {
+            this.busy = true;
+            this.setMessage('');
+            try {
+                const existing = await supabase.from('zcl_list_entries').select('id').limit(1);
+                if (existing.error) throw existing.error;
+                if (existing.data && existing.data.length) throw new Error('The database list already has entries. Refresh the page instead of importing again.');
+
+                const staticEntries = await fetchStaticList();
+                const valid = staticEntries.filter(([level]) => level);
+                if (!valid.length) throw new Error('No bundled levels were found to import.');
+
+                const levelRows = valid.map(([level], index) => ({
+                    rank: index + 1,
+                    level_id: String(level.id),
+                    name: level.name,
+                    author: level.author || '',
+                    creators: Array.isArray(level.creators) ? level.creators : [],
+                    verifier: level.verifier || '',
+                    verification_url: level.verification || '',
+                    showcase_url: level.showcase || null,
+                    percent_to_qualify: Number(level.percentToQualify || 100),
+                    password: level.password || '',
+                    is_legacy: false,
+                }));
+
+                const inserted = await supabase.from('zcl_list_entries').insert(levelRows);
+                if (inserted.error) throw inserted.error;
+
+                const recordRows = valid.flatMap(([level]) => (level.records || []).map((record) => ({
+                    level_id: String(level.id),
+                    level_name: level.name,
+                    username: record.user,
+                    progress_percent: Number(record.percent),
+                    video_url: record.link,
+                    refresh_rate_hz: Number(record.hz || 60),
+                    mobile: Boolean(record.mobile),
+                })));
+                if (recordRows.length) {
+                    const recordsInsert = await supabase.from('zcl_records').insert(recordRows);
+                    if (recordsInsert.error) throw recordsInsert.error;
+                }
+
+                await this.loadManagement();
+                this.setMessage('Current list imported. You can now manage it from this panel.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not import the current list.', true);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        editLevel(level) {
+            this.editingLevel = true;
+            this.levelDraft = {
+                ...level,
+                creators: Array.isArray(level.creators) ? level.creators.join(', ') : String(level.creators || ''),
+            };
+            this.activeTab = 'list';
+        },
+
+        cancelLevelEdit() {
+            this.editingLevel = false;
+            this.levelDraft = emptyLevel();
+        },
+
+        async saveLevel() {
+            if (!this.listImported) {
+                this.setMessage('Import the current list before editing it.', true);
+                return;
+            }
+            this.busy = true;
+            try {
+                const payload = {
+                    name: this.levelDraft.name,
+                    level_id: String(this.levelDraft.level_id),
+                    author: this.levelDraft.author || '',
+                    creators: this.levelDraft.creators.split(',').map((name) => name.trim()).filter(Boolean),
+                    verifier: this.levelDraft.verifier || '',
+                    verification_url: this.levelDraft.verification_url,
+                    showcase_url: this.levelDraft.showcase_url || null,
+                    percent_to_qualify: Number(this.levelDraft.percent_to_qualify),
+                    password: this.levelDraft.password || '',
+                    is_legacy: Boolean(this.levelDraft.is_legacy),
+                };
+                let result;
+                if (this.editingLevel && this.levelDraft.id) {
+                    result = await supabase.from('zcl_list_entries').update(payload).eq('id', this.levelDraft.id);
+                } else {
+                    const nextRank = Math.max(0, ...this.levels.map((item) => Number(item.rank || 0))) + 1;
+                    result = await supabase.from('zcl_list_entries').insert({ ...payload, rank: nextRank });
+                }
+                if (result.error) throw result.error;
+                this.cancelLevelEdit();
+                await this.loadManagement();
+                this.setMessage(this.editingLevel ? 'Level updated.' : 'Level saved.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not save this level.', true);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async moveLevel(index, direction) {
+            const otherIndex = index + direction;
+            if (otherIndex < 0 || otherIndex >= this.levels.length) return;
+            this.busy = true;
+            try {
+                const reordered = [...this.levels];
+                const [moved] = reordered.splice(index, 1);
+                reordered.splice(otherIndex, 0, moved);
+                for (let i = 0; i < reordered.length; i++) {
+                    const { error } = await supabase.from('zcl_list_entries').update({ rank: i + 1 }).eq('id', reordered[i].id);
+                    if (error) throw error;
+                }
+                await this.loadManagement();
+                this.setMessage('List order updated.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not reorder the list.', true);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async deleteLevel(level) {
+            if (!window.confirm('Remove ' + level.name + ' from the public list? Its record history will remain in the records table.')) return;
+            this.busy = true;
+            try {
+                const { error } = await supabase.from('zcl_list_entries').delete().eq('id', level.id);
+                if (error) throw error;
+                await this.loadManagement();
+                for (let i = 0; i < this.levels.length; i++) {
+                    const result = await supabase.from('zcl_list_entries').update({ rank: i + 1 }).eq('id', this.levels[i].id);
+                    if (result.error) throw result.error;
+                }
+                await this.loadManagement();
+                this.setMessage('Level removed from the public list.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not remove the level.', true);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        editRecord(record) {
+            this.editingRecord = true;
+            this.recordDraft = {
+                id: record.id,
+                source: record.source,
+                username: record.username || '',
+                level_id: String(record.level_id || ''),
+                level_name: record.level_name || '',
+                progress_percent: Number(record.progress_percent || 100),
+                video_url: record.video_url || '',
+                refresh_rate_hz: Number(record.refresh_rate_hz || 60),
+                mobile: Boolean(record.mobile),
+            };
+            this.activeTab = 'records';
+        },
+
+        cancelRecordEdit() {
+            this.editingRecord = false;
+            this.recordDraft = emptyRecord();
+        },
+
+        async saveRecord() {
+            this.busy = true;
+            try {
+                const level = this.levels.find((item) => String(item.level_id) === String(this.recordDraft.level_id));
+                if (!level) throw new Error('Select a level from the list.');
+                const common = {
+                    username: this.recordDraft.username,
+                    progress_percent: Number(this.recordDraft.progress_percent),
+                    video_url: this.recordDraft.video_url,
+                    refresh_rate_hz: Number(this.recordDraft.refresh_rate_hz),
+                };
+                let result;
+                if (this.editingRecord && this.recordDraft.source === 'approved_submission') {
+                    result = await supabase.from('record_submissions').update({
+                        ...common, level_name: level.name,
+                    }).eq('id', this.recordDraft.id);
+                } else if (this.editingRecord) {
+                    result = await supabase.from('zcl_records').update({
+                        ...common, level_id: String(level.level_id), level_name: level.name, mobile: Boolean(this.recordDraft.mobile),
+                    }).eq('id', this.recordDraft.id);
+                } else {
+                    result = await supabase.from('zcl_records').insert({
+                        ...common, level_id: String(level.level_id), level_name: level.name, mobile: Boolean(this.recordDraft.mobile),
+                    });
+                }
+                if (result.error) throw result.error;
+                this.cancelRecordEdit();
+                await this.loadManagement();
+                this.setMessage('Record saved.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not save this record.', true);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async deleteRecord(record) {
+            if (!window.confirm('Delete this record for ' + record.username + '?')) return;
+            this.busy = true;
+            try {
+                const table = record.source === 'approved_submission' ? 'record_submissions' : 'zcl_records';
+                const { error } = await supabase.from(table).delete().eq('id', record.id);
+                if (error) throw error;
+                await this.loadManagement();
+                this.setMessage('Record deleted.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not delete this record.', true);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async saveSiteSettings() {
+            this.busy = true;
+            try {
+                const editors = this.editorsText.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
+                    const [role, name, link] = line.split('|').map((part) => part.trim());
+                    if (!name) throw new Error('Each editor line needs a name. Use: role | name | profile URL');
+                    return { role: role || 'helper', name, link: link || '' };
+                });
+                const requirements = this.requirementsText.split('\n').map((line) => line.trim()).filter(Boolean);
+                const { error } = await supabase.from('zcl_site_settings').upsert({
+                    id: true, editors, requirements, updated_at: new Date().toISOString(),
+                });
+                if (error) throw error;
+                this.setMessage('Public site content and submission requirements saved.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not save site settings.', true);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async banUser() {
+            this.busy = true;
+            try {
+                const username = this.banDraft.username.trim();
+                if (!username) throw new Error('Enter a username to ban.');
+                const { error } = await supabase.from('zcl_bans').upsert({
+                    username,
+                    username_normalized: username.toLowerCase(),
+                    reason: this.banDraft.reason.trim(),
+                }, { onConflict: 'username_normalized' });
+                if (error) throw error;
+                this.banDraft = { username: '', reason: '' };
+                await this.loadManagement();
+                this.setMessage('Username banned from submitting.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not ban this username.', true);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async unbanUser(ban) {
+            if (!window.confirm('Remove the submission ban for ' + ban.username + '?')) return;
+            this.busy = true;
+            try {
+                const { error } = await supabase.from('zcl_bans').delete().eq('id', ban.id);
+                if (error) throw error;
+                await this.loadManagement();
+                this.setMessage('Username unbanned.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not remove the ban.', true);
             } finally {
                 this.busy = false;
             }
@@ -201,41 +654,22 @@ export default {
 
         async review(table, item, status) {
             this.busy = true;
-            this.busyId = item.id;
-            this.message = '';
-            this.isError = false;
-
             try {
                 const { data, error: userError } = await supabase.auth.getUser();
                 if (userError) throw userError;
                 if (!data.user) throw new Error('Your session has expired. Please sign in again.');
-
-                const { error } = await supabase
-                    .from(table)
-                    .update({
-                        status,
-                        reviewed_at: new Date().toISOString(),
-                        reviewed_by: data.user.id,
-                    })
-                    .eq('id', item.id);
-
+                const { error } = await supabase.from(table).update({
+                    status, reviewed_at: new Date().toISOString(), reviewed_by: data.user.id,
+                }).eq('id', item.id);
                 if (error) throw error;
-
-                if (table === 'record_submissions') {
-                    this.records = this.records.filter((entry) => entry.id !== item.id);
-                } else {
-                    this.levels = this.levels.filter((entry) => entry.id !== item.id);
-                }
-
-                this.message = status === 'approved'
-                    ? 'Submission approved.'
-                    : 'Submission rejected.';
+                if (table === 'record_submissions') this.pendingRecords = this.pendingRecords.filter((entry) => entry.id !== item.id);
+                else this.pendingLevels = this.pendingLevels.filter((entry) => entry.id !== item.id);
+                await this.loadManagement();
+                this.setMessage(status === 'approved' ? 'Submission approved.' : 'Submission rejected.');
             } catch (error) {
-                this.message = error.message || 'Could not review this submission.';
-                this.isError = true;
+                this.setMessage(error.message || 'Could not review this submission.', true);
             } finally {
                 this.busy = false;
-                this.busyId = null;
             }
         },
 
@@ -243,10 +677,11 @@ export default {
             await supabase.auth.signOut();
             this.session = null;
             this.isAdmin = false;
+            this.pendingRecords = [];
+            this.pendingLevels = [];
             this.records = [];
             this.levels = [];
-            this.message = '';
-            this.isError = false;
+            this.setMessage('');
         },
     },
 };
