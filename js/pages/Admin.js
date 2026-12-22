@@ -679,6 +679,11 @@ export default {
             }
             this.busy = true;
             try {
+                if (!this.levelDraft.verification_url.trim() && !this.verificationFile) throw new Error('Add a verification video link or upload a video file.');
+                let verificationUrl = this.levelDraft.verification_url.trim();
+                if (this.verificationFile) verificationUrl = await uploadZclFile(this.verificationFile, 'staff/verifications/' + this.session.user.id);
+                let thumbnailUrl = this.levelDraft.thumbnail_url.trim() || null;
+                if (this.thumbnailFile) thumbnailUrl = await uploadZclFile(this.thumbnailFile, 'staff/thumbnails/' + this.session.user.id);
                 const payload = {
                     name: this.levelDraft.name,
                     level_id: String(this.levelDraft.level_id),
@@ -821,6 +826,9 @@ export default {
             try {
                 const level = this.levels.find((item) => String(item.level_id) === String(this.recordDraft.level_id));
                 if (!level) throw new Error('Select a level from the list.');
+                if (!String(this.recordDraft.video_url || '').trim() && !this.recordFile) throw new Error('Add a video proof link or upload an evidence video.');
+                let proofUrl = String(this.recordDraft.video_url || '').trim();
+                if (this.recordFile) proofUrl = await uploadZclFile(this.recordFile, 'staff/records/' + this.session.user.id);
                 const common = {
                     username: this.recordDraft.username,
                     progress_percent: Number(this.recordDraft.progress_percent),
