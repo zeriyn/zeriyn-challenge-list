@@ -29,6 +29,9 @@ export default {
         busy: false,
         session: null,
         isAdmin: false,
+        isOwner: false,
+        staffMembers: [],
+        staffSearch: '',
         email: '',
         password: '',
         activeTab: 'submissions',
@@ -280,12 +283,48 @@ export default {
                         </div>
                         <p v-if="!bans.length" class="admin-empty">There are no banned usernames.</p>
                     </section>
+
+                    <section v-else-if="activeTab === 'only-me'" class="admin-section">
+                        <h2>ONLY ME — Staff Management</h2>
+                        <p class="form-description">Only the site owner can access this area. Promote registered members to moderators or remove their staff access.</p>
+                        <div class="admin-editor-form">
+                            <label>Search members
+                                <input v-model.trim="staffSearch" type="search" placeholder="Search by email, display name, or Geometry Dash username" />
+                            </label>
+                        </div>
+                        <div class="admin-table-wrap">
+                            <table class="admin-table">
+                                <thead><tr><th>Member</th><th>Email</th><th>Geometry Dash Username</th><th>Access</th><th>Action</th></tr></thead>
+                                <tbody>
+                                    <tr v-for="member in filteredStaffMembers" :key="member.user_id">
+                                        <td>{{ member.display_name || 'Unnamed member' }}</td>
+                                        <td>{{ member.email }}</td>
+                                        <td>{{ member.gd_username || 'Not set' }}</td>
+                                        <td>{{ member.is_owner ? 'Owner' : (member.is_staff ? 'Moderator' : 'Member') }}</td>
+                                        <td class="admin-row-actions">
+                                            <button v-if="!member.is_owner && !member.is_staff" type="button" @click="setStaffRole(member, true)" :disabled="busy">Make Moderator</button>
+                                            <button v-else-if="!member.is_owner" type="button" class="danger" @click="setStaffRole(member, false)" :disabled="busy">Remove Staff</button>
+                                            <span v-else>Protected</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p v-if="!filteredStaffMembers.length" class="admin-empty">No matching members found.</p>
+                    </section>
                 </section>
             </section>
         </main>
     `,
 
     computed: {
+        filteredStaffMembers() {
+            const query = this.staffSearch.trim().toLowerCase();
+            if (!query) return this.staffMembers;
+            return this.staffMembers.filter((member) =>
+                [member.email, member.display_name, member.gd_username].some((value) => String(value || '').toLowerCase().includes(query))
+            );
+        },
         tabs() {
             return [
                 { id: 'submissions', label: 'Submissions' },
@@ -293,6 +332,7 @@ export default {
                 { id: 'records', label: 'Completions' },
                 { id: 'site', label: 'Site Settings' },
                 { id: 'bans', label: 'Bans' },
+                ...(this.isOwner ? [{ id: 'only-me', label: 'ONLY ME' }] : []),
             ];
         },
     },
@@ -340,11 +380,42 @@ export default {
             const { data, error } = await supabase.rpc('is_zcl_admin');
             if (error) throw error;
             this.isAdmin = data === true;
+            const ownerResult = await supabase.rpc('zcl_is_site_owner');
+            if (ownerResult.error) throw ownerResult.error;
+            this.isOwner = ownerResult.data === true;
             if (!this.isAdmin) {
                 this.setMessage('This account does not have ZCL staff permissions.', true);
                 return;
             }
             await this.refresh();
+            if (this.isOwner) await this.loadStaffMembers();
+        },
+
+        async loadStaffMembers() {
+            if (!this.isOwner) return;
+            const { data, error } = await supabase.rpc('zcl_owner_list_members');
+            if (error) throw error;
+            this.staffMembers = Array.isArray(data) ? data : [];
+        },
+
+        async setStaffRole(member, makeStaff) {
+            if (!this.isOwner || member.is_owner) return;
+            const action = makeStaff ? 'promote ' : 'remove staff access from ';
+            if (!window.confirm('Are you sure you want to ' + action + member.email + '?')) return;
+            this.busy = true;
+            try {
+                const { error } = await supabase.rpc('zcl_owner_set_staff', {
+                    p_user_id: member.user_id,
+                    p_make_staff: makeStaff,
+                });
+                if (error) throw error;
+                await this.loadStaffMembers();
+                this.setMessage(makeStaff ? 'Member promoted to moderator.' : 'Staff access removed.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not update staff permissions.', true);
+            } finally {
+                this.busy = false;
+            }
         },
 
         async refresh() {
@@ -1027,6 +1098,8 @@ export default {
             await supabase.auth.signOut();
             this.session = null;
             this.isAdmin = false;
+            this.isOwner = false;
+            this.staffMembers = [];
             this.pendingRecords = [];
             this.pendingLevels = [];
             this.records = [];
