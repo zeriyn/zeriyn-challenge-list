@@ -392,3 +392,118 @@
         gap: .2rem .55rem;
     }
 }
+
+
+/* Keep every ranking card the same size and prevent long details wrapping. */
+.page-list .list {
+    table-layout: fixed;
+    border-spacing: 0 .65rem;
+}
+.page-list .list .rank {
+    width: 5.5rem;
+    min-width: 5.5rem;
+}
+.page-list .list .level {
+    width: auto;
+}
+.page-list .list .level button {
+    box-sizing: border-box;
+    height: 6.6rem;
+    min-height: 6.6rem;
+    max-height: 6.6rem;
+    overflow: hidden;
+    gap: .9rem;
+    padding: .65rem .85rem;
+}
+.page-list .list .ranking-thumbnail {
+    flex: 0 0 8.5rem;
+    width: 8.5rem;
+    height: 4.8rem;
+}
+.page-list .list .ranking-info {
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
+    gap: .35rem;
+}
+.page-list .list .ranking-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: .95rem;
+    line-height: 1.2;
+}
+.page-list .list .ranking-meta {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: .65rem;
+    line-height: 1.2;
+    gap: .2rem .75rem;
+}
+.page-list .list .ranking-meta > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.page-list .list .ranking-meta .ranking-publisher {
+    flex: 1 1 auto;
+}
+@media (max-width: 900px) {
+    .page-list .list .rank {
+        width: 4.5rem;
+        min-width: 4.5rem;
+    }
+    .page-list .list .level button {
+        height: 6rem;
+        min-height: 6rem;
+        max-height: 6rem;
+        gap: .7rem;
+        padding: .55rem .65rem;
+    }
+    .page-list .list .ranking-thumbnail {
+        flex-basis: 7rem;
+        width: 7rem;
+        height: 3.95rem;
+    }
+    .page-list .list .ranking-name {
+        font-size: .85rem;
+    }
+    .page-list .list .ranking-meta {
+        font-size: .59rem;
+        gap: .15rem .5rem;
+    }
+}
+@media (max-width: 520px) {
+    .page-list .list .rank {
+        width: 3.2rem;
+        min-width: 3.2rem;
+        padding-inline: .2rem;
+    }
+    .page-list .list .rank p {
+        font-size: 1.05rem;
+    }
+    .page-list .list .level button {
+        height: 5.25rem;
+        min-height: 5.25rem;
+        max-height: 5.25rem;
+        gap: .5rem;
+        padding: .4rem;
+    }
+    .page-list .list .ranking-thumbnail {
+        flex-basis: 5rem;
+        width: 5rem;
+        height: 2.85rem;
+    }
+    .page-list .list .ranking-name {
+        font-size: .78rem;
+    }
+    .page-list .list .ranking-meta {
+        font-size: .52rem;
+        gap: .1rem .35rem;
+    }
+}
