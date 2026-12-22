@@ -5,6 +5,7 @@ import { fetchSiteSettings, fetchList } from "../content.js";
 
 import Spinner from "../components/Spinner.js";
 import LevelAuthors from "../components/List/LevelAuthors.js";
+import ModeratorName from "../components/ModeratorName.js";
 
 const roleIconMap = {
     owner: "crown",
@@ -15,7 +16,7 @@ const roleIconMap = {
 };
 
 export default {
-    components: { Spinner, LevelAuthors },
+    components: { Spinner, LevelAuthors, ModeratorName },
     template: `
         <main v-if="loading">
             <Spinner></Spinner>
@@ -39,7 +40,7 @@ export default {
             <div class="level-container">
                 <div class="level" v-if="level">
                     <h1>{{ level.name }}</h1>
-                    <LevelAuthors :author="level.author" :creators="level.creators" :verifier="level.verifier"></LevelAuthors>
+                    <LevelAuthors :author="level.author" :creators="level.creators" :verifier="level.verifier" :moderators="settings.editors"></LevelAuthors>
                     <iframe class="video" id="videoframe" :src="video" frameborder="0"></iframe>
                     <ul class="stats">
                         <li><div class="type-title-sm">Points when completed</div><p>{{ score(selected + 1, 100, level.percentToQualify) }}</p></li>
@@ -74,8 +75,8 @@ export default {
                         <h3>List Editors</h3>
                         <ol class="editors">
                             <li v-for="editor in settings.editors" :key="editor.name">
-                                <a v-if="editor.link" class="type-label-lg link" target="_blank" :href="editor.link">{{ editor.name }}</a>
-                                <p v-else>{{ editor.name }}</p>
+                                <a v-if="editor.link" class="type-label-lg link" target="_blank" :href="editor.link"><ModeratorName :name="editor.name" :moderators="settings.editors" /></a>
+                                <p v-else><ModeratorName :name="editor.name" :moderators="settings.editors" /></p>
                             </li>
                         </ol>
                     </template>
