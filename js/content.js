@@ -81,9 +81,14 @@ export async function fetchList() {
 
         let entries = staticEntries;
         try {
-            const managedResult = await supabase.from('zcl_list_entries')
-                .select('*').order('rank', { ascending: true });
-            if (!managedResult.error && managedResult.data && managedResult.data.length > 0) {
+            const [managedResult, stateResult] = await Promise.all([
+                supabase.from('zcl_list_entries').select('*').order('rank', { ascending: true }),
+                supabase.from('zcl_site_settings').select('list_initialized').eq('id', true).maybeSingle(),
+            ]);
+            const initialized = !stateResult.error && stateResult.data?.list_initialized === true;
+            if (initialized) {
+                entries = (managedResult.data || []).map((row) => [mapManagedLevel(row), null]);
+            } else if (!managedResult.error && managedResult.data && managedResult.data.length > 0) {
                 entries = managedResult.data.map((row) => [mapManagedLevel(row), null]);
             }
         } catch (error) {
