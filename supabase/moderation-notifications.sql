@@ -1,6 +1,14 @@
 -- ZCL raw footage, three-moderator level review, and member notifications.
 -- Run this migration once in the Supabase SQL Editor for the new ZCL project.
 
+alter table public.level_submissions
+    add column if not exists requested_placement integer;
+alter table public.level_submissions
+    drop constraint if exists level_submissions_requested_placement_check;
+alter table public.level_submissions
+    add constraint level_submissions_requested_placement_check
+    check (requested_placement is null or requested_placement >= 1);
+
 alter table public.record_submissions
     add column if not exists raw_footage_path text;
 alter table public.level_submissions
