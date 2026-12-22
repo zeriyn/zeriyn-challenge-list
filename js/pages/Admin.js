@@ -669,6 +669,8 @@ export default {
 
         cancelLevelEdit() {
             this.editingLevel = false;
+            this.thumbnailFile = null;
+            this.verificationFile = null;
             this.levelDraft = { ...emptyLevel(), rank: this.levels.length + 1 };
         },
 
@@ -818,6 +820,7 @@ export default {
 
         cancelRecordEdit() {
             this.editingRecord = false;
+            this.recordFile = null;
             this.recordDraft = emptyRecord();
         },
 
