@@ -82,6 +82,7 @@ export async function fetchList() {
         ]);
 
         let entries = staticEntries;
+        let staffManagedListIsActive = false;
         try {
             const [managedResult, stateResult] = await Promise.all([
                 supabase.from('zcl_list_entries').select('*').order('rank', { ascending: true }),
@@ -89,6 +90,7 @@ export async function fetchList() {
             ]);
             const initialized = !stateResult.error && stateResult.data?.list_initialized === true;
             if (initialized) {
+                staffManagedListIsActive = true;
                 entries = (managedResult.data || []).map((row) => [mapManagedLevel(row), null]);
             } else if (!managedResult.error && managedResult.data && managedResult.data.length > 0) {
                 entries = managedResult.data.map((row) => [mapManagedLevel(row), null]);
@@ -100,7 +102,7 @@ export async function fetchList() {
         const knownNames = new Set(entries.filter(([level]) => level).map(([level]) => normalizeName(level.name)));
         const knownIds = new Set(entries.filter(([level]) => level).map(([level]) => String(level.id)));
 
-        for (const submitted of approved.levels) {
+        for (const submitted of (staffManagedListIsActive ? [] : approved.levels)) {
             if (knownNames.has(normalizeName(submitted.level_name)) || knownIds.has(String(submitted.level_id))) continue;
             entries.push([{
                 id: submitted.level_id,
