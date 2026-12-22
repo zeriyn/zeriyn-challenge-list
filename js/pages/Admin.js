@@ -335,7 +335,7 @@ export default {
                 if (recordsResult.error) throw recordsResult.error;
                 if (levelsResult.error) throw levelsResult.error;
                 this.pendingRecords = recordsResult.data || [];
-                this.pendingLevels = levelsResult.data || [];
+                this.pendingLevels = (levelsResult.data || []).map((item) => ({ ...item, approval_placement: item.requested_placement || Math.max(1, this.levels.length + 1) }));
                 await this.loadManagement();
             } catch (error) {
                 this.setMessage(error.message || 'Could not refresh the dashboard.', true);
