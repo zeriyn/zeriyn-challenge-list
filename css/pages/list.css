@@ -255,3 +255,52 @@
         font-size: .62rem;
     }
 }
+
+
+/* Give the rank column more visual weight and tighten the level details. */
+.page-list .list .rank {
+    width: 4.5rem;
+    min-width: 4.5rem;
+    padding: .75rem .4rem;
+}
+.page-list .list .rank p {
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+.page-list .list .level button {
+    min-height: 4.8rem;
+    padding: .45rem .6rem;
+    gap: .65rem;
+}
+.page-list .list .ranking-thumbnail {
+    flex-basis: 5.25rem;
+    width: 5.25rem;
+    height: 2.95rem;
+}
+.page-list .list .ranking-name {
+    font-size: .82rem;
+}
+.page-list .list .ranking-meta {
+    font-size: .59rem;
+    gap: .15rem .55rem;
+}
+@media (max-width: 520px) {
+    .page-list .list .rank {
+        width: 3.2rem;
+        min-width: 3.2rem;
+    }
+    .page-list .list .rank p {
+        font-size: 1.05rem;
+    }
+    .page-list .list .ranking-thumbnail {
+        flex-basis: 4rem;
+        width: 4rem;
+        height: 2.25rem;
+    }
+    .page-list .list .ranking-name {
+        font-size: .76rem;
+    }
+    .page-list .list .ranking-meta {
+        font-size: .55rem;
+    }
+}
