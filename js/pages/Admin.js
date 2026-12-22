@@ -52,6 +52,10 @@ export default {
         requirementsText: '',
         discordUrl: '',
         bans: [],
+        accountBans: [],
+        accountMembers: [],
+        selectedBanUserId: '',
+        banAccountReason: '',
         banDraft: { username: '', reason: '' },
         message: '',
         isError: false,
@@ -264,8 +268,29 @@ export default {
                     </section>
 
                     <section v-else-if="activeTab === 'bans'" class="admin-section">
-                        <h2>Submission Bans</h2>
-                        <p class="form-description">Banned Geometry Dash usernames cannot send new record or level submissions. This does not ban someone from Discord or prevent alternate usernames.</p>
+                        <h2>Account Bans</h2>
+                        <p class="form-description">Banned accounts cannot submit records or levels, and their submitted completions are hidden from the public list. Staff can lift a ban at any time.</p>
+                        <form class="admin-editor-form" @submit.prevent="banAccount">
+                            <div class="admin-form-grid">
+                                <label>Member account
+                                    <select v-model="selectedBanUserId" required>
+                                        <option value="" disabled>Select a member</option>
+                                        <option v-for="member in accountMembers" :key="member.user_id" :value="member.user_id">{{ member.display_name || member.gd_username || member.email }} — {{ member.email }}</option>
+                                    </select>
+                                </label>
+                                <label>Reason<input v-model.trim="banAccountReason" maxlength="500" placeholder="Reason for the ban" /></label>
+                            </div>
+                            <button class="submission-button" type="submit" :disabled="busy || !selectedBanUserId">Ban Account</button>
+                        </form>
+                        <div class="admin-table-wrap">
+                            <table class="admin-table"><thead><tr><th>Member</th><th>Email</th><th>Reason</th><th>Date</th><th>Action</th></tr></thead>
+                                <tbody><tr v-for="ban in accountBans" :key="ban.user_id"><td>{{ ban.display_name || ban.gd_username || 'Member' }}</td><td>{{ ban.email }}</td><td>{{ ban.reason || 'Not specified' }}</td><td>{{ formatDate(ban.created_at) }}</td><td><button type="button" @click="unbanAccount(ban)" :disabled="busy">Lift Ban</button></td></tr></tbody>
+                            </table>
+                        </div>
+                        <p v-if="!accountBans.length" class="admin-empty">There are no banned accounts.</p>
+
+                        <h2 style="margin-top:2rem">Geometry Dash Username Bans</h2>
+                        <p class="form-description">These legacy username bans also block submissions made under the specified Geometry Dash username.</p>
                         <form class="admin-editor-form" @submit.prevent="banUser">
                             <div class="admin-form-grid">
                                 <label>Geometry Dash Username<input v-model.trim="banDraft.username" maxlength="50" required /></label>
@@ -287,6 +312,16 @@ export default {
                     <section v-else-if="activeTab === 'only-me'" class="admin-section">
                         <h2>ONLY ME — Staff Management</h2>
                         <p class="form-description">Only the site owner can access this area. Promote registered members to moderators or remove their staff access.</p>
+                        <h3 style="margin-top:1.5rem">Permanently Delete Member Account</h3>
+                        <p class="form-description">This permanently deletes the member's sign-in account, profile, submissions, notifications, reviews, uploaded evidence, and managed completion records. This cannot be undone. Owner access is required.</p>
+                        <div class="admin-table-wrap">
+                            <table class="admin-table"><thead><tr><th>Member</th><th>Email</th><th>GD Username</th><th>Action</th></tr></thead>
+                                <tbody><tr v-for="member in filteredStaffMembers" :key="'delete-'+member.user_id">
+                                    <td>{{ member.display_name || 'Unnamed member' }}</td><td>{{ member.email }}</td><td>{{ member.gd_username || 'Not set' }}</td>
+                                    <td><button v-if="!member.is_owner" type="button" class="danger" @click="deleteMemberAccount(member)" :disabled="busy">Permanently Delete</button><span v-else>Protected owner</span></td>
+                                </tr></tbody>
+                            </table>
+                        </div>
                         <div class="admin-editor-form">
                             <label>Search members
                                 <input v-model.trim="staffSearch" type="search" placeholder="Search by email, display name, or Geometry Dash username" />
@@ -388,7 +423,49 @@ export default {
                 return;
             }
             await this.refresh();
+            await this.loadAccountMembers();
             if (this.isOwner) await this.loadStaffMembers();
+        },
+
+        async loadAccountMembers() {
+            const { data, error } = await supabase.rpc('zcl_staff_list_members');
+            if (error) throw error;
+            this.accountMembers = Array.isArray(data) ? data : [];
+            const { data: bans, error: banError } = await supabase.rpc('zcl_staff_list_account_bans');
+            if (banError) throw banError;
+            this.accountBans = Array.isArray(bans) ? bans : [];
+        },
+
+        async banAccount() {
+            if (!this.selectedBanUserId) return;
+            this.busy = true;
+            try {
+                const { error } = await supabase.rpc('zcl_staff_set_account_ban', {
+                    p_user_id: this.selectedBanUserId, p_banned: true, p_reason: this.banAccountReason.trim(),
+                });
+                if (error) throw error;
+                this.selectedBanUserId = '';
+                this.banAccountReason = '';
+                await this.loadAccountMembers();
+                this.setMessage('Account banned from ZCL. The ban can be lifted here.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not ban this account.', true);
+            } finally { this.busy = false; }
+        },
+
+        async unbanAccount(ban) {
+            if (!window.confirm('Lift the ZCL account ban for ' + (ban.email || ban.display_name) + '?')) return;
+            this.busy = true;
+            try {
+                const { error } = await supabase.rpc('zcl_staff_set_account_ban', {
+                    p_user_id: ban.user_id, p_banned: false, p_reason: '',
+                });
+                if (error) throw error;
+                await this.loadAccountMembers();
+                this.setMessage('Account ban lifted.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not lift this account ban.', true);
+            } finally { this.busy = false; }
         },
 
         async loadStaffMembers() {
@@ -396,6 +473,23 @@ export default {
             const { data, error } = await supabase.rpc('zcl_owner_list_members');
             if (error) throw error;
             this.staffMembers = Array.isArray(data) ? data : [];
+        },
+
+        async deleteMemberAccount(member) {
+            if (!this.isOwner || member.is_owner) return;
+            const confirmation = window.prompt('This permanently deletes ' + member.email + ' and their ZCL data. Type DELETE to confirm.');
+            if (confirmation !== 'DELETE') return;
+            this.busy = true;
+            try {
+                const { error } = await supabase.rpc('zcl_owner_delete_member', { p_user_id: member.user_id });
+                if (error) throw error;
+                await this.loadStaffMembers();
+                await this.loadAccountMembers();
+                await this.loadManagement();
+                this.setMessage('Member account and associated ZCL data permanently deleted.');
+            } catch (error) {
+                this.setMessage(error.message || 'Could not delete this account.', true);
+            } finally { this.busy = false; }
         },
 
         async setStaffRole(member, makeStaff) {
@@ -637,6 +731,7 @@ export default {
                 new Date(b.created_at || b.submitted_at || 0) - new Date(a.created_at || a.submitted_at || 0)
             );
             this.bans = bansResult.data || [];
+            await this.loadAccountMembers();
             this.editorsText = (settings.editors || []).map((editor) =>
                 [editor.role || 'helper', editor.name || '', editor.link || ''].join(' | ')
             ).join('\n');
