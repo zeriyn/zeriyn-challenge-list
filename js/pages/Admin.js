@@ -470,7 +470,6 @@ export default {
             const bundledForRecords = await fetchStaticList();
             const recordKey = (record) => [
                 String(record.username || record.user || '').trim().toLowerCase(),
-                String(record.level_id || '').trim(),
                 String(record.level_name || '').trim().toLowerCase(),
                 Number(record.progress_percent ?? record.percent ?? 0),
                 String(record.video_url || record.link || '').trim(),
