@@ -92,23 +92,35 @@ drop trigger if exists zcl_reject_banned_account_level on public.level_submissio
 create trigger zcl_reject_banned_account_level before insert on public.level_submissions
 for each row execute function public.zcl_reject_account_banned_submitter();
 
+create or replace function public.zcl_is_account_banned(p_user_id uuid)
+returns boolean language sql stable security definer
+set search_path = public
+as $
+    select exists(select 1 from public.zcl_account_bans where user_id=p_user_id);
+$;
+
+create or replace function public.zcl_is_username_account_banned(p_username text)
+returns boolean language sql stable security definer
+set search_path = public
+as $
+    select exists(
+        select 1 from public.zcl_account_bans b
+        join public.zcl_profiles p on p.id=b.user_id
+        where lower(trim(coalesce(p.gd_username,'')))=lower(trim(coalesce(p_username,'')))
+    );
+$;
+
 -- Hide all approved records belonging to banned accounts. Staff still retain access.
 drop policy if exists "ZCL public can view approved records" on public.record_submissions;
 create policy "ZCL public can view approved records"
 on public.record_submissions for select to anon, authenticated
-using (status='approved' and (user_id is null or not exists(
-    select 1 from public.zcl_account_bans b where b.user_id=record_submissions.user_id
-)));
+using (status='approved' and (user_id is null or not public.zcl_is_account_banned(user_id)));
 
 -- Hide staff-managed completion rows for the banned member's profile GD username.
 drop policy if exists "Public can view ZCL records" on public.zcl_records;
 create policy "Public can view ZCL records"
 on public.zcl_records for select to anon, authenticated
-using (not exists(
-    select 1 from public.zcl_account_bans b
-    join public.zcl_profiles p on p.id=b.user_id
-    where lower(trim(coalesce(p.gd_username,'')))=lower(trim(zcl_records.username))
-));
+using (not public.zcl_is_username_account_banned(username));
 
 create or replace function public.zcl_owner_delete_member(p_user_id uuid)
 returns boolean language plpgsql security definer
@@ -157,6 +169,10 @@ revoke all on function public.zcl_staff_list_members() from public;
 revoke all on function public.zcl_staff_list_account_bans() from public;
 revoke all on function public.zcl_staff_set_account_ban(uuid,boolean,text) from public;
 revoke all on function public.zcl_owner_delete_member(uuid) from public;
+revoke all on function public.zcl_is_account_banned(uuid) from public;
+revoke all on function public.zcl_is_username_account_banned(text) from public;
+grant execute on function public.zcl_is_account_banned(uuid) to anon, authenticated;
+grant execute on function public.zcl_is_username_account_banned(text) to anon, authenticated;
 grant execute on function public.zcl_staff_list_members() to authenticated;
 grant execute on function public.zcl_staff_list_account_bans() to authenticated;
 grant execute on function public.zcl_staff_set_account_ban(uuid,boolean,text) to authenticated;
