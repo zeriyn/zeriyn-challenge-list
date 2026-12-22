@@ -1,6 +1,7 @@
 import { store } from "../main.js";
-import { embed } from "../util.js";
+import { embed, getYoutubeIdFromUrl, getThumbnailFromId } from "../util.js";
 import { score } from "../score.js";
+import { localize } from "../util.js";
 import { fetchSiteSettings, fetchList } from "../content.js";
 
 import Spinner from "../components/Spinner.js";
@@ -23,14 +24,25 @@ export default {
         <main v-else class="page-list">
             <div class="list-container">
                 <table class="list" v-if="list">
-                    <tr v-for="([level, err], i) in list">
+                    <tr v-for="([level, err], i) in list" :key="level?.id || level?.path || i"
+                        class="ranking-row" :class="{ active: selected === i, error: !level }">
                         <td class="rank">
                             <p v-if="i + 1 <= 150 && !level?.isLegacy" class="type-label-lg">#{{ i + 1 }}</p>
                             <p v-else class="type-label-lg">Legacy</p>
                         </td>
-                        <td class="level" :class="{ 'active': selected == i, 'error': !level }">
-                            <button @click="selected = i">
-                                <span class="type-label-lg">{{ level?.name || ('Error (' + err + '.json)') }}</span>
+                        <td class="level">
+                            <button @click="selected = i" :disabled="!level">
+                                <img v-if="level && thumbnail(level)" class="ranking-thumbnail"
+                                    :src="thumbnail(level)" :alt="level.name + ' video thumbnail'" loading="lazy" />
+                                <span v-else class="ranking-thumbnail ranking-thumbnail-empty">▶</span>
+                                <span class="ranking-info">
+                                    <strong class="ranking-name">{{ level?.name || ('Error (' + err + '.json)') }}</strong>
+                                    <span class="ranking-meta">
+                                        <span><b>{{ level ? (level.percentToQualify ?? 100) + '%' : '—' }}</b> list %</span>
+                                        <span><b>{{ level ? localize(score(i + 1, 100, level.percentToQualify)) : '—' }}</b> points</span>
+                                        <span class="ranking-publisher"><b>{{ level?.author || 'Unknown' }}</b> publisher</span>
+                                    </span>
+                                </span>
                             </button>
                         </td>
                     </tr>
@@ -114,5 +126,12 @@ export default {
         }
         this.loading = false;
     },
-    methods: { embed, score },
+    methods: {
+        embed, score, localize,
+        thumbnail(level) {
+            const videoUrl = level.showcase || level.verification || "";
+            const videoId = getYoutubeIdFromUrl(videoUrl);
+            return videoId ? getThumbnailFromId(videoId) : "";
+        },
+    },
 };
