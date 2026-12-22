@@ -192,8 +192,9 @@ export default {
                                         <td>{{ index + 1 }}</td><td>{{ level.name }} <span v-if="level.is_legacy" class="admin-status">LEGACY</span></td><td>{{ level.level_id }}</td>
                                         <td class="admin-row-actions">
                                             <button type="button" @click="editLevel(level)">Edit</button>
-                                            <button type="button" @click="moveLevel(index, -1)" :disabled="index === 0 || busy">↑</button>
-                                            <button type="button" @click="moveLevel(index, 1)" :disabled="index === levels.length - 1 || busy">↓</button>
+                                            <label class="admin-placement-field">Placement
+                                                <input type="number" min="1" :max="levels.length" step="1" :value="index + 1" @change="setLevelPlacement(level, $event.target.value)" :disabled="busy" aria-label="Level placement" />
+                                            </label>
                                             <button type="button" class="danger" @click="deleteLevel(level)" :disabled="busy" title="Remove this level">Remove</button>
                                         </td>
                                     </tr>
@@ -732,14 +733,19 @@ export default {
             }
         },
 
-        async moveLevel(index, direction) {
-            const otherIndex = index + direction;
-            if (otherIndex < 0 || otherIndex >= this.levels.length) return;
+        async setLevelPlacement(level, requestedPlacement) {
+            const placement = Number(requestedPlacement);
+            if (!Number.isInteger(placement) || placement < 1 || placement > this.levels.length) {
+                this.setMessage('Enter a placement between 1 and ' + this.levels.length + '.', true);
+                return;
+            }
+            const currentIndex = this.levels.findIndex((item) => item.id === level.id);
+            if (currentIndex < 0 || currentIndex === placement - 1) return;
             this.busy = true;
             try {
                 const reordered = [...this.levels];
-                const [moved] = reordered.splice(index, 1);
-                reordered.splice(otherIndex, 0, moved);
+                const [moved] = reordered.splice(currentIndex, 1);
+                reordered.splice(placement - 1, 0, moved);
                 for (let i = 0; i < reordered.length; i++) {
                     const { error } = await supabase.from('zcl_list_entries').update({ rank: i + 1 }).eq('id', reordered[i].id);
                     if (error) throw error;
@@ -747,7 +753,8 @@ export default {
                 await this.loadManagement();
                 this.setMessage('List order updated.');
             } catch (error) {
-                this.setMessage(error.message || 'Could not reorder the list.', true);
+                this.setMessage(error.message || 'Could not update this placement.', true);
+                await this.loadManagement();
             } finally {
                 this.busy = false;
             }
