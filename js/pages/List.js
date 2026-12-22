@@ -131,7 +131,7 @@ export default {
         thumbnail(level) {
             const videoUrl = level.showcase || level.verification || "";
             const videoId = getYoutubeIdFromUrl(videoUrl);
-            return videoId ? getThumbnailFromId(videoId) : "";
+            return level.thumbnail || (videoId ? getThumbnailFromId(videoId) : "");
         },
     },
 };
