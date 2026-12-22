@@ -11,6 +11,7 @@ export default {
         profile: { display_name: '', gd_username: '', bio: '' },
         message: '',
         isError: false,
+        notifications: [],
     }),
 
     template: `
@@ -74,6 +75,26 @@ export default {
                         Your public profile: <a :href="windowlessProfileUrl">{{ windowlessProfileUrl }}</a>
                     </p>
                 </form>
+
+                <section v-if="!publicView && user" class="submission-form profile-notifications">
+                    <div class="admin-section-heading">
+                        <div>
+                            <h2>Notifications</h2>
+                            <p class="form-description">{{ notifications.filter(item => !item.read_at).length }} unread</p>
+                        </div>
+                        <button v-if="notifications.some(item => !item.read_at)" class="submission-secondary-button" type="button" @click="markAllNotificationsRead">Mark all read</button>
+                    </div>
+                    <p v-if="!notifications.length" class="admin-empty">You don't have any notifications yet.</p>
+                    <article v-for="item in notifications" :key="item.id" class="admin-submission-card">
+                        <div class="admin-card-heading">
+                            <h3>{{ item.title }}</h3>
+                            <span v-if="!item.read_at" class="admin-status">NEW</span>
+                        </div>
+                        <p>{{ item.message }}</p>
+                        <small>{{ new Date(item.created_at).toLocaleString() }}</small>
+                        <button v-if="!item.read_at" class="submission-secondary-button" type="button" @click="markNotificationRead(item)">Mark as read</button>
+                    </article>
+                </section>
             </section>
         </main>
     `,
@@ -146,10 +167,45 @@ export default {
                     gd_username: ownProfile?.gd_username || this.user.user_metadata?.gd_username || '',
                     bio: ownProfile?.bio || '',
                 };
+                const { data: notifications, error: notificationsError } = await supabase
+                    .from('zcl_notifications')
+                    .select('*')
+                    .eq('user_id', this.user.id)
+                    .order('created_at', { ascending: false })
+                    .limit(30);
+                if (notificationsError) throw notificationsError;
+                this.notifications = notifications || [];
             } catch (error) {
                 this.setMessage(error.message || 'Could not load your profile.', true);
             } finally {
                 this.loading = false;
+            }
+        },
+
+        async markNotificationRead(item) {
+            try {
+                const { error } = await supabase.from('zcl_notifications')
+                    .update({ read_at: new Date().toISOString() })
+                    .eq('id', item.id)
+                    .eq('user_id', this.user.id);
+                if (error) throw error;
+                item.read_at = new Date().toISOString();
+            } catch (error) {
+                this.setMessage(error.message || 'Could not update notification.', true);
+            }
+        },
+
+        async markAllNotificationsRead() {
+            try {
+                const now = new Date().toISOString();
+                const { error } = await supabase.from('zcl_notifications')
+                    .update({ read_at: now })
+                    .eq('user_id', this.user.id)
+                    .is('read_at', null);
+                if (error) throw error;
+                this.notifications.forEach((item) => { if (!item.read_at) item.read_at = now; });
+            } catch (error) {
+                this.setMessage(error.message || 'Could not update notifications.', true);
             }
         },
 
