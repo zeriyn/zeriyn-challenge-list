@@ -14,6 +14,9 @@ function isHttpUrl(value) {
 export default {
     data: () => ({
         activeTab: 'record',
+        authLoading: true,
+        session: null,
+        profile: null,
         levels: [],
         requirements: [],
         loadingLevels: true,
@@ -47,6 +50,15 @@ export default {
     template: `
         <main class="page-submissions">
             <section class="submission-shell">
+                <div v-if="authLoading" class="admin-loading">Checking your account...</div>
+
+                <div v-else-if="!session" class="submission-form">
+                    <h2>A ZCL account is required</h2>
+                    <p class="form-description">You need to log in or create a free account before submitting a level or completion.</p>
+                    <router-link class="submission-button" to="/account">Log In / Sign Up</router-link>
+                </div>
+
+                <template v-else>
                 <div class="submission-heading">
                     <h1>Submissions</h1>
                     <p>Submit your Geometry Dash records or suggest a new challenge for ZCL.</p>
@@ -330,18 +342,40 @@ export default {
                     Submissions are not automatically accepted.
                     ZCL staff must review and approve them first.
                 </p>
+                </template>
             </section>
         </main>
     `,
 
     async mounted() {
         try {
+            const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+            if (sessionError) throw sessionError;
+            this.session = sessionData.session;
+
+            if (!this.session) return;
+
+            const { data: profile, error: profileError } = await supabase
+                .from('zcl_profiles')
+                .select('gd_username')
+                .eq('id', this.session.user.id)
+                .maybeSingle();
+            if (profileError) throw profileError;
+            this.profile = profile || null;
+            if (profile?.gd_username) {
+                this.record.username = profile.gd_username;
+                this.level.submitter_username = profile.gd_username;
+            }
+
             const [result, settings] = await Promise.all([fetchList(), fetchSiteSettings()]);
             this.levels = (result || []).map(([level]) => level?.name).filter(Boolean);
             this.requirements = settings.requirements || [];
         } catch (error) {
-            console.error('Could not load submission levels:', error);
+            console.error('Could not load submission requirements:', error);
+            this.message = error.message || 'Could not load submission information.';
+            this.isError = true;
         } finally {
+            this.authLoading = false;
             this.loadingLevels = false;
         }
     },
@@ -373,9 +407,14 @@ export default {
             this.message = '';
 
             try {
+                const { data: authData, error: authError } = await supabase.auth.getUser();
+                if (authError) throw authError;
+                if (!authData.user) throw new Error('Please log in to submit a record.');
+
                 const { error } = await supabase
                     .from('record_submissions')
                     .insert({
+                        user_id: authData.user.id,
                         username: this.record.username,
                         level_name: this.record.level_name,
                         progress_percent: progress,
@@ -425,9 +464,14 @@ export default {
             this.message = '';
 
             try {
+                const { data: authData, error: authError } = await supabase.auth.getUser();
+                if (authError) throw authError;
+                if (!authData.user) throw new Error('Please log in to submit a level.');
+
                 const { error } = await supabase
                     .from('level_submissions')
                     .insert({
+                        user_id: authData.user.id,
                         submitter_username: this.level.submitter_username,
                         level_name: this.level.level_name,
                         level_id: this.level.level_id,
