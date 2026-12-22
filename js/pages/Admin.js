@@ -468,6 +468,7 @@ export default {
                 }
                 this.levels = displayLevels;
             }
+            if (!this.editingLevel) this.levelDraft.rank = this.levels.length + 1;
 
             // Bring bundled/template completions into the managed records table.
             // Older imports only copied these when the list database was completely empty,
