@@ -169,15 +169,17 @@ export async function fetchSiteSettings() {
             'Do not use easy modes. Only the unmodified level qualifies.',
             'Legacy levels accept records for 24 hours after leaving the main list.',
         ],
+        discord_url: '',
     };
 
     try {
-        const { data, error } = await supabase.from('zcl_site_settings').select('editors, requirements').eq('id', true).maybeSingle();
+        const { data, error } = await supabase.from('zcl_site_settings').select('editors, requirements, discord_url').eq('id', true).maybeSingle();
         if (error) throw error;
         if (!data) return defaults;
         return {
             editors: Array.isArray(data.editors) ? data.editors : defaults.editors,
             requirements: Array.isArray(data.requirements) ? data.requirements : defaults.requirements,
+            discord_url: data.discord_url || '',
         };
     } catch (error) {
         console.warn('Using bundled site settings.', error);
