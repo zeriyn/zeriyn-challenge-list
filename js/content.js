@@ -28,8 +28,10 @@ export async function fetchStaticList() {
 async function fetchApprovedSubmissions() {
     const [levelResult, recordResult] = await Promise.all([
         supabase.from('level_submissions')
-            .select('id, level_name, level_id, author, creators, verifier, verification_url, percent_to_qualify, password, submitted_at')
-            .eq('status', 'approved').order('submitted_at', { ascending: true }),
+            .select('id, level_name, level_id, author, creators, verifier, verification_url, percent_to_qualify, password, submitted_at, removed_from_list')
+            .eq('status', 'approved')
+            .eq('removed_from_list', false)
+            .order('submitted_at', { ascending: true }),
         supabase.from('record_submissions')
             .select('id, username, level_name, progress_percent, video_url, refresh_rate_hz, submitted_at')
             .eq('status', 'approved').order('submitted_at', { ascending: true }),
@@ -102,7 +104,7 @@ export async function fetchList() {
         const knownNames = new Set(entries.filter(([level]) => level).map(([level]) => normalizeName(level.name)));
         const knownIds = new Set(entries.filter(([level]) => level).map(([level]) => String(level.id)));
 
-        for (const submitted of (staffManagedListIsActive ? [] : approved.levels)) {
+        for (const submitted of approved.levels) {
             if (knownNames.has(normalizeName(submitted.level_name)) || knownIds.has(String(submitted.level_id))) continue;
             entries.push([{
                 id: submitted.level_id,
