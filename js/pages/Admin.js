@@ -176,7 +176,7 @@ export default {
                                             <button type="button" @click="editLevel(level)">Edit</button>
                                             <button type="button" @click="moveLevel(index, -1)" :disabled="index === 0 || busy">↑</button>
                                             <button type="button" @click="moveLevel(index, 1)" :disabled="index === levels.length - 1 || busy">↓</button>
-                                            <button type="button" class="danger" @click="deleteLevel(level)" :disabled="busy || !listImported || !level.id" title="Import the list before removing levels">Remove</button>
+                                            <button type="button" class="danger" @click="deleteLevel(level)" :disabled="busy" title="Remove this level">Remove</button>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -340,21 +340,52 @@ export default {
         },
 
         async loadManagement() {
-            const [levelsResult, managedRecordsResult, approvedRecordsResult, bansResult, listStateResult, settings] = await Promise.all([
+            const [levelsResult, managedRecordsResult, approvedRecordsResult, approvedLevelsResult, bansResult, listStateResult, settings] = await Promise.all([
                 supabase.from('zcl_list_entries').select('*').order('rank', { ascending: true }),
                 supabase.from('zcl_records').select('*').order('created_at', { ascending: false }),
                 supabase.from('record_submissions').select('*').eq('status', 'approved').order('submitted_at', { ascending: false }),
+                supabase.from('level_submissions').select('*').eq('status', 'approved').order('submitted_at', { ascending: true }),
                 supabase.from('zcl_bans').select('*').order('created_at', { ascending: false }),
                 supabase.from('zcl_site_settings').select('list_initialized').eq('id', true).maybeSingle(),
                 fetchSiteSettings(),
             ]);
-            for (const result of [levelsResult, managedRecordsResult, approvedRecordsResult, bansResult, listStateResult]) {
-                if (result.error) throw new Error('Staff-management database setup is incomplete. Run supabase/staff-management.sql in your Supabase SQL Editor. Details: ' + result.error.message);
+            for (const result of [levelsResult, managedRecordsResult, approvedRecordsResult, approvedLevelsResult, bansResult, listStateResult]) {
+                if (result.error) throw new Error('Staff-management database setup is incomplete. Run the staff-management and member-accounts SQL migrations in your Supabase SQL Editor. Details: ' + result.error.message);
             }
 
             this.listImported = listStateResult.data?.list_initialized === true;
             if (this.listImported) {
-                this.levels = levelsResult.data || [];
+                let managedLevels = levelsResult.data || [];
+                const existingIds = new Set(managedLevels.map((level) => String(level.level_id)));
+                const existingNames = new Set(managedLevels.map((level) => String(level.name || '').trim().toLowerCase()));
+                const missingApprovedLevels = (approvedLevelsResult.data || []).filter((item) => {
+                    const id = String(item.level_id || '');
+                    const name = String(item.level_name || '').trim().toLowerCase();
+                    return id && name && !existingIds.has(id) && !existingNames.has(name);
+                });
+
+                if (missingApprovedLevels.length) {
+                    const nextRank = Math.max(0, ...managedLevels.map((level) => Number(level.rank || 0)));
+                    const rows = missingApprovedLevels.map((item, index) => ({
+                        rank: nextRank + index + 1,
+                        level_id: String(item.level_id),
+                        name: item.level_name,
+                        author: item.author || '',
+                        creators: Array.isArray(item.creators) ? item.creators : String(item.creators || '').split(',').map((name) => name.trim()).filter(Boolean),
+                        verifier: item.verifier || '',
+                        verification_url: item.verification_url || '',
+                        showcase_url: null,
+                        percent_to_qualify: Number(item.percent_to_qualify || 100),
+                        password: item.password || '',
+                        is_legacy: false,
+                    }));
+                    const inserted = await supabase.from('zcl_list_entries').insert(rows);
+                    if (inserted.error) throw new Error('Could not add approved levels to the public list: ' + inserted.error.message);
+                    const refreshed = await supabase.from('zcl_list_entries').select('*').order('rank', { ascending: true });
+                    if (refreshed.error) throw refreshed.error;
+                    managedLevels = refreshed.data || [];
+                }
+                this.levels = managedLevels;
             } else {
                 const bundled = await fetchStaticList();
                 this.levels = (bundled || []).filter(([level]) => level).map(([level], index) => ({
@@ -397,7 +428,7 @@ export default {
                     if (state.error) throw state.error;
                     await this.loadManagement();
                     this.setMessage('Found an existing managed list and enabled the editor.');
-                    return;
+                    return true;
                 }
 
                 const [staticEntries, approvedLevelsResult] = await Promise.all([
@@ -451,8 +482,10 @@ export default {
 
                 await this.loadManagement();
                 this.setMessage('Current list imported. You can now manage it from this panel.');
+                return true;
             } catch (error) {
                 this.setMessage(error.message || 'Could not import the current list.', true);
+                return false;
             } finally {
                 this.busy = false;
             }
@@ -543,25 +576,39 @@ export default {
         },
 
         async deleteLevel(level) {
-            if (!this.listImported || !level.id) {
-                this.setMessage('Import the current list first. Levels from the bundled list cannot be deleted until they have database entries.', true);
-                return;
-            }
             if (!window.confirm('Remove ' + level.name + ' from the public list? Its record history will remain in the records table.')) return;
             this.busy = true;
             this.setMessage('');
             try {
+                let target = level;
+
+                // Bundled sample entries have no database ID. Import the current list
+                // automatically so the first Remove click can work on them too.
+                if (!this.listImported || !target.id) {
+                    this.busy = false;
+                    const imported = await this.importCurrentList();
+                    if (!imported || !this.listImported) {
+                        throw new Error('The current list could not be imported. Check the staff-management SQL migration and try again.');
+                    }
+                    target = this.levels.find((item) =>
+                        String(item.level_id) === String(level.level_id) ||
+                        String(item.name || '').trim().toLowerCase() === String(level.name || '').trim().toLowerCase()
+                    );
+                    this.busy = true;
+                    if (!target?.id) throw new Error('The level was not found after importing the list. Refresh the staff panel and try again.');
+                }
+
                 const { data, error } = await supabase
                     .from('zcl_list_entries')
                     .delete()
-                    .eq('id', level.id)
+                    .eq('id', target.id)
                     .select('id');
                 if (error) throw error;
                 if (!data || data.length === 0) {
-                    throw new Error('No level was removed. Refresh the staff panel and check that your account still has staff permissions.');
+                    throw new Error('No level was removed. Check that your account still has staff permissions and the staff-management SQL migration was run.');
                 }
 
-                const remaining = this.levels.filter((item) => item.id !== level.id);
+                const remaining = this.levels.filter((item) => item.id !== target.id);
                 for (let i = 0; i < remaining.length; i++) {
                     const result = await supabase
                         .from('zcl_list_entries')
@@ -570,7 +617,7 @@ export default {
                     if (result.error) throw result.error;
                 }
 
-                if (this.levelDraft.id === level.id) this.cancelLevelEdit();
+                if (this.levelDraft.id === target.id) this.cancelLevelEdit();
                 await this.loadManagement();
                 this.setMessage('Level removed from the public list.');
             } catch (error) {
