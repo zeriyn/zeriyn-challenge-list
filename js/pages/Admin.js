@@ -463,7 +463,49 @@ export default {
                 this.levels = displayLevels;
             }
 
-            const managed = (managedRecordsResult.data || []).map((record) => ({ ...record, source: 'staff_record' }));
+            // Bring bundled/template completions into the managed records table.
+            // Older imports only copied these when the list database was completely empty,
+            // so existing lists could be missing their original completions in Staff.
+            let managedRecordRows = managedRecordsResult.data || [];
+            const bundledForRecords = await fetchStaticList();
+            const recordKey = (record) => [
+                String(record.username || record.user || '').trim().toLowerCase(),
+                String(record.level_id || '').trim(),
+                String(record.level_name || '').trim().toLowerCase(),
+                Number(record.progress_percent ?? record.percent ?? 0),
+                String(record.video_url || record.link || '').trim(),
+            ].join('|');
+            const knownRecordKeys = new Set([
+                ...managedRecordRows,
+                ...(approvedRecordsResult.data || []),
+            ].map(recordKey));
+            const missingBundledRecords = (bundledForRecords || [])
+                .filter(([level]) => level)
+                .flatMap(([level]) => (level.records || []).map((record) => ({
+                    level_id: String(level.id),
+                    level_name: level.name,
+                    username: String(record.user || '').trim(),
+                    progress_percent: Number(record.percent),
+                    video_url: String(record.link || ''),
+                    refresh_rate_hz: Number(record.hz || 60),
+                    mobile: Boolean(record.mobile),
+                })))
+                .filter((record) => {
+                    const key = recordKey(record);
+                    if (!record.username || !record.video_url || knownRecordKeys.has(key)) return false;
+                    knownRecordKeys.add(key);
+                    return true;
+                });
+
+            if (missingBundledRecords.length) {
+                const inserted = await supabase.from('zcl_records').insert(missingBundledRecords).select('*');
+                if (inserted.error) {
+                    throw new Error('Could not sync the original list completions into Staff: ' + inserted.error.message);
+                }
+                managedRecordRows = [...managedRecordRows, ...(inserted.data || [])];
+            }
+
+            const managed = managedRecordRows.map((record) => ({ ...record, source: 'staff_record' }));
             const approved = (approvedRecordsResult.data || []).map((record) => ({
                 ...record,
                 source: 'approved_submission',
