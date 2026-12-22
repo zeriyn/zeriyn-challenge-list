@@ -205,3 +205,25 @@ main::before {
     font-size: .9rem;
     letter-spacing: .8rem;
 }
+
+/* Winter scene background: layered snow, soft frosted glow, and evergreen tint. */
+main {
+    background-color: var(--color-background);
+    background-image:
+        radial-gradient(circle, rgba(255, 255, 255, .95) 0 1.2px, transparent 2px),
+        radial-gradient(circle, rgba(255, 255, 255, .7) 0 1px, transparent 2px),
+        radial-gradient(ellipse at 50% -15%, rgba(183, 218, 192, .28), transparent 62%),
+        linear-gradient(145deg, rgba(225, 239, 227, .42), transparent 48%);
+    background-size: 73px 91px, 117px 139px, auto, auto;
+    background-position: 8px 12px, 41px 57px, center top, center;
+}
+
+main.dark {
+    background-color: var(--color-background);
+    background-image:
+        radial-gradient(circle, rgba(220, 241, 228, .62) 0 1.2px, transparent 2px),
+        radial-gradient(circle, rgba(220, 241, 228, .38) 0 1px, transparent 2px),
+        radial-gradient(ellipse at 50% -15%, rgba(38, 100, 66, .24), transparent 62%),
+        linear-gradient(145deg, rgba(20, 54, 37, .35), transparent 48%);
+}
+
