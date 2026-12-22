@@ -2,16 +2,20 @@ import { fetchLeaderboard } from '../content.js';
 import { localize } from '../util.js';
 
 import Spinner from '../components/Spinner.js';
+import ModeratorName from '../components/ModeratorName.js';
+import { fetchSiteSettings } from '../content.js';
 
 export default {
     components: {
         Spinner,
+        ModeratorName,
     },
     data: () => ({
         leaderboard: [],
         loading: true,
         selected: 0,
         err: [],
+        moderators: [],
     }),
     template: `
         <main v-if="loading">
@@ -35,7 +39,7 @@ export default {
                             </td>
                             <td class="user" :class="{ 'active': selected == i }">
                                 <button @click="selected = i">
-                                    <span class="type-label-lg">{{ ientry.user }}</span>
+                                    <span class="type-label-lg"><ModeratorName :name="ientry.user" :moderators="moderators" /></span>
                                 </button>
                             </td>
                         </tr>
@@ -43,7 +47,7 @@ export default {
                 </div>
                 <div class="player-container">
                     <div class="player">
-                        <h1>#{{ selected + 1 }} {{ entry.user }}</h1>
+                        <h1>#{{ selected + 1 }} <ModeratorName :name="entry.user" :moderators="moderators" /></h1>
                         <p class="profile-leaderboard-link"><a class="type-label-lg" :href="'#/profile/' + encodeURIComponent(entry.user)">View ZCL Profile</a></p>
                         <h3>{{ entry.total }}</h3>
                         <h2 v-if="entry.verified.length > 0">Verified ({{ entry.verified.length}})</h2>
@@ -100,6 +104,8 @@ export default {
     },
     async mounted() {
         const [leaderboard, err] = await fetchLeaderboard();
+        const settings = await fetchSiteSettings();
+        this.moderators = settings.editors || [];
         this.leaderboard = leaderboard;
         this.err = err;
         // Hide loading spinner
