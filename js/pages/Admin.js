@@ -176,7 +176,7 @@ export default {
                                             <button type="button" @click="editLevel(level)">Edit</button>
                                             <button type="button" @click="moveLevel(index, -1)" :disabled="index === 0 || busy">↑</button>
                                             <button type="button" @click="moveLevel(index, 1)" :disabled="index === levels.length - 1 || busy">↓</button>
-                                            <button type="button" class="danger" @click="deleteLevel(level)" :disabled="busy">Remove</button>
+                                            <button type="button" class="danger" @click="deleteLevel(level)" :disabled="busy || !listImported || !level.id" title="Import the list before removing levels">Remove</button>
                                         </td>
                                     </tr>
                                 </tbody>
