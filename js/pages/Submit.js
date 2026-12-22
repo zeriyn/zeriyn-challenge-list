@@ -1,6 +1,6 @@
 
 import { supabase } from '../supabase.js';
-import { fetchList } from '../content.js';
+import { fetchList, fetchSiteSettings } from '../content.js';
 
 function isHttpUrl(value) {
     try {
@@ -15,6 +15,7 @@ export default {
     data: () => ({
         activeTab: 'record',
         levels: [],
+        requirements: [],
         loadingLevels: true,
         busy: false,
         message: '',
@@ -49,6 +50,13 @@ export default {
                 <div class="submission-heading">
                     <h1>Submissions</h1>
                     <p>Submit your Geometry Dash records or suggest a new challenge for ZCL.</p>
+                </div>
+
+                <div v-if="requirements.length" class="submission-requirements">
+                    <h2>Record Submission Requirements</h2>
+                    <ul>
+                        <li v-for="(requirement, index) in requirements" :key="index">{{ requirement }}</li>
+                    </ul>
                 </div>
 
                 <div class="submission-tabs">
@@ -328,10 +336,9 @@ export default {
 
     async mounted() {
         try {
-            const result = await fetchList();
-            this.levels = (result || [])
-                .map(([level]) => level?.name)
-                .filter(Boolean);
+            const [result, settings] = await Promise.all([fetchList(), fetchSiteSettings()]);
+            this.levels = (result || []).map(([level]) => level?.name).filter(Boolean);
+            this.requirements = settings.requirements || [];
         } catch (error) {
             console.error('Could not load submission levels:', error);
         } finally {
