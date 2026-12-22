@@ -14,4 +14,5 @@ export default [
     { path: '/admin', component: Admin },
     { path: '/account', component: Account },
     { path: '/profile', component: Profile },
+    { path: '/profile/:username', component: Profile },
 ];
