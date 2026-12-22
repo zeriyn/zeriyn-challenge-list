@@ -1,151 +1,144 @@
 import { round, score } from './score.js';
 import { supabase } from './supabase.js';
 
-/**
- * Path to directory containing `_list.json` and all levels.
- */
 const dir = new URL('../data/', import.meta.url).href.replace(/\/$/, '');
 
 function normalizeName(value) {
     return String(value || '').trim().toLowerCase();
 }
 
-function approvedRecordsFor(levelName, approvedRecords) {
-    return approvedRecords
-        .filter((record) => normalizeName(record.level_name) === normalizeName(levelName))
-        .map((record) => ({
-            user: record.username,
-            link: record.video_url,
-            percent: Number(record.progress_percent),
-            hz: Number(record.refresh_rate_hz),
-        }));
+export async function fetchStaticList() {
+    const response = await fetch(dir + '/_list.json');
+    if (!response.ok) throw new Error('List request failed: HTTP ' + response.status);
+    const paths = await response.json();
+
+    return Promise.all(paths.map(async (path, rank) => {
+        try {
+            const response = await fetch(dir + '/' + path + '.json');
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const level = await response.json();
+            return [{ ...level, path, records: Array.isArray(level.records) ? [...level.records] : [] }, null];
+        } catch (error) {
+            console.error('Failed to load level #' + (rank + 1) + ' ' + path + '.', error);
+            return [null, path];
+        }
+    }));
 }
 
 async function fetchApprovedSubmissions() {
     try {
-        const [levelResult, recordResult] = await Promise.all([
-            supabase
-                .from('level_submissions')
+        const [levelResult, recordResult, managedRecordsResult] = await Promise.all([
+            supabase.from('level_submissions')
                 .select('id, level_name, level_id, author, creators, verifier, verification_url, percent_to_qualify, password, submitted_at')
-                .eq('status', 'approved')
-                .order('submitted_at', { ascending: true }),
-            supabase
-                .from('record_submissions')
+                .eq('status', 'approved').order('submitted_at', { ascending: true }),
+            supabase.from('record_submissions')
                 .select('id, username, level_name, progress_percent, video_url, refresh_rate_hz, submitted_at')
-                .eq('status', 'approved')
-                .order('submitted_at', { ascending: true }),
+                .eq('status', 'approved').order('submitted_at', { ascending: true }),
+            supabase.from('zcl_records')
+                .select('id, level_id, level_name, username, progress_percent, video_url, refresh_rate_hz, mobile')
+                .order('created_at', { ascending: true }),
         ]);
 
         if (levelResult.error) throw levelResult.error;
         if (recordResult.error) throw recordResult.error;
+        if (managedRecordsResult.error) throw managedRecordsResult.error;
 
         return {
             levels: levelResult.data || [],
             records: recordResult.data || [],
+            managedRecords: managedRecordsResult.data || [],
         };
     } catch (error) {
-        console.warn('Could not load approved Supabase submissions. Static list data will still load.', error);
-        return { levels: [], records: [] };
+        console.warn('Could not load all Supabase list data. Static list data will still load.', error);
+        return { levels: [], records: [], managedRecords: [] };
     }
+}
+
+function mapManagedLevel(row) {
+    return {
+        id: row.level_id,
+        name: row.name,
+        author: row.author || '',
+        creators: Array.isArray(row.creators) ? row.creators : [],
+        verifier: row.verifier || '',
+        verification: row.verification_url || '',
+        showcase: row.showcase_url || '',
+        percentToQualify: Number(row.percent_to_qualify || 100),
+        password: row.password || '',
+        path: 'managed-' + row.id,
+        records: [],
+        isLegacy: Boolean(row.is_legacy),
+        dbId: row.id,
+    };
 }
 
 export async function fetchList() {
     try {
-        const listResult = await fetch(dir + '/_list.json');
-        if (!listResult.ok) {
-            throw new Error('List request failed: HTTP ' + listResult.status);
+        const [staticEntries, approved] = await Promise.all([
+            fetchStaticList(),
+            fetchApprovedSubmissions(),
+        ]);
+
+        let entries = staticEntries;
+        try {
+            const managedResult = await supabase.from('zcl_list_entries')
+                .select('*').order('rank', { ascending: true });
+            if (!managedResult.error && managedResult.data && managedResult.data.length > 0) {
+                entries = managedResult.data.map((row) => [mapManagedLevel(row), null]);
+            }
+        } catch (error) {
+            console.warn('Using the bundled list because the staff-managed list is unavailable.', error);
         }
 
-        const paths = await listResult.json();
-        const staticEntries = await Promise.all(
-            paths.map(async (path, rank) => {
-                try {
-                    const levelResult = await fetch(dir + '/' + path + '.json');
-                    if (!levelResult.ok) {
-                        throw new Error('HTTP ' + levelResult.status);
-                    }
-
-                    const level = await levelResult.json();
-                    return [
-                        {
-                            ...level,
-                            path,
-                            records: Array.isArray(level.records)
-                                ? [...level.records].sort((a, b) => b.percent - a.percent)
-                                : [],
-                        },
-                        null,
-                    ];
-                } catch (error) {
-                    console.error('Failed to load level #' + (rank + 1) + ' ' + path + '.', error);
-                    return [null, path];
-                }
-            }),
-        );
-
-        const approved = await fetchApprovedSubmissions();
-        const entries = staticEntries.map(([level, error]) => {
-            if (!level) return [null, error];
-
-            const addedRecords = approvedRecordsFor(level.name, approved.records);
-            return [
-                {
-                    ...level,
-                    records: [...(level.records || []), ...addedRecords].sort(
-                        (a, b) => Number(b.percent) - Number(a.percent),
-                    ),
-                },
-                null,
-            ];
-        });
-
-        const existingNames = new Set(
-            entries
-                .filter(([level]) => level)
-                .map(([level]) => normalizeName(level.name)),
-        );
-        const existingIds = new Set(
-            entries
-                .filter(([level]) => level)
-                .map(([level]) => String(level.id)),
-        );
+        const knownNames = new Set(entries.filter(([level]) => level).map(([level]) => normalizeName(level.name)));
+        const knownIds = new Set(entries.filter(([level]) => level).map(([level]) => String(level.id)));
 
         for (const submitted of approved.levels) {
-            const normalizedName = normalizeName(submitted.level_name);
-            const normalizedId = String(submitted.level_id);
-
-            // Avoid adding a second copy if staff approved a level already in the static list.
-            if (existingNames.has(normalizedName) || existingIds.has(normalizedId)) {
-                continue;
-            }
-
-            const creators = Array.isArray(submitted.creators)
-                ? submitted.creators
-                : String(submitted.creators || '')
-                    .split(',')
-                    .map((creator) => creator.trim())
-                    .filter(Boolean);
-
-            entries.push([
-                {
-                    id: submitted.level_id,
-                    name: submitted.level_name,
-                    author: submitted.author,
-                    creators,
-                    verifier: submitted.verifier,
-                    verification: submitted.verification_url,
-                    percentToQualify: Number(submitted.percent_to_qualify || 0),
-                    password: submitted.password || '',
-                    records: approvedRecordsFor(submitted.level_name, approved.records)
-                        .sort((a, b) => Number(b.percent) - Number(a.percent)),
-                    path: 'approved-' + submitted.id,
-                },
-                null,
-            ]);
-
-            existingNames.add(normalizedName);
-            existingIds.add(normalizedId);
+            if (knownNames.has(normalizeName(submitted.level_name)) || knownIds.has(String(submitted.level_id))) continue;
+            entries.push([{
+                id: submitted.level_id,
+                name: submitted.level_name,
+                author: submitted.author || '',
+                creators: Array.isArray(submitted.creators) ? submitted.creators : String(submitted.creators || '').split(',').map((v) => v.trim()).filter(Boolean),
+                verifier: submitted.verifier || '',
+                verification: submitted.verification_url || '',
+                percentToQualify: Number(submitted.percent_to_qualify || 100),
+                password: submitted.password || '',
+                path: 'approved-' + submitted.id,
+                records: [],
+            }, null]);
+            knownNames.add(normalizeName(submitted.level_name));
+            knownIds.add(String(submitted.level_id));
         }
+
+        const flatLevels = entries.filter(([level]) => level).map(([level]) => level);
+        const allRecords = [
+            ...approved.managedRecords.map((record) => ({
+                user: record.username,
+                link: record.video_url,
+                percent: Number(record.progress_percent),
+                hz: Number(record.refresh_rate_hz),
+                mobile: Boolean(record.mobile),
+                level_name: record.level_name,
+                level_id: record.level_id,
+            })),
+            ...approved.records.map((record) => ({
+                user: record.username,
+                link: record.video_url,
+                percent: Number(record.progress_percent),
+                hz: Number(record.refresh_rate_hz),
+                level_name: record.level_name,
+            })),
+        ];
+
+        flatLevels.forEach((level) => {
+            const records = [...(level.records || [])];
+            const linked = allRecords.filter((record) =>
+                (record.level_id && String(record.level_id) === String(level.id)) ||
+                normalizeName(record.level_name) === normalizeName(level.name)
+            );
+            level.records = [...records, ...linked].sort((a, b) => Number(b.percent) - Number(a.percent));
+        });
 
         return entries;
     } catch (error) {
@@ -154,25 +147,56 @@ export async function fetchList() {
     }
 }
 
-export async function fetchEditors() {
+export async function fetchSiteSettings() {
+    const defaults = {
+        editors: await fetchDefaultEditors(),
+        requirements: [
+            'Achieve the record without using hacks. FPS bypass is allowed up to 360 FPS.',
+            'Play the exact level listed on the site. Check the level ID before submitting.',
+            'Include source audio or clicks/taps. Edited audio alone does not count.',
+            'Show a previous attempt and the full death animation before the completion, unless it is on the first attempt. Everyplay records are exempt.',
+            'Show the player hitting the end wall.',
+            'Do not use secret routes or bug routes.',
+            'Do not use easy modes. Only the unmodified level qualifies.',
+            'Legacy levels accept records for 24 hours after leaving the main list.',
+        ],
+    };
+
     try {
-        const editorsResults = await fetch(dir + '/_editors.json');
-        if (!editorsResults.ok) throw new Error('Editors request failed.');
-        return await editorsResults.json();
-    } catch {
-        return null;
+        const { data, error } = await supabase.from('zcl_site_settings').select('editors, requirements').eq('id', true).maybeSingle();
+        if (error) throw error;
+        if (!data) return defaults;
+        return {
+            editors: Array.isArray(data.editors) ? data.editors : defaults.editors,
+            requirements: Array.isArray(data.requirements) ? data.requirements : defaults.requirements,
+        };
+    } catch (error) {
+        console.warn('Using bundled site settings.', error);
+        return defaults;
     }
+}
+
+async function fetchDefaultEditors() {
+    try {
+        const response = await fetch(dir + '/_editors.json');
+        if (!response.ok) throw new Error('Editors request failed.');
+        return await response.json();
+    } catch {
+        return [];
+    }
+}
+
+export async function fetchEditors() {
+    const settings = await fetchSiteSettings();
+    return settings.editors;
 }
 
 export async function fetchLeaderboard() {
     const list = await fetchList();
-
     const scoreMap = {};
     const errs = [];
 
-    if (!list) {
-        return [[], ['_list']];
-    }
+    if (!list) return [[], ['_list']];
 
     list.forEach(([level, err], rank) => {
         if (err || !level) {
@@ -180,16 +204,9 @@ export async function fetchLeaderboard() {
             return;
         }
 
-        const verifier = Object.keys(scoreMap).find(
-            (u) => u.toLowerCase() === String(level.verifier || '').toLowerCase(),
-        ) || level.verifier;
+        const verifier = Object.keys(scoreMap).find((u) => u.toLowerCase() === String(level.verifier || '').toLowerCase()) || level.verifier;
         if (verifier) {
-            scoreMap[verifier] ??= {
-                verified: [],
-                completed: [],
-                progressed: [],
-            };
-
+            scoreMap[verifier] ??= { verified: [], completed: [], progressed: [] };
             scoreMap[verifier].verified.push({
                 rank: rank + 1,
                 level: level.name,
@@ -199,18 +216,9 @@ export async function fetchLeaderboard() {
         }
 
         (level.records || []).forEach((record) => {
-            const user = Object.keys(scoreMap).find(
-                (u) => u.toLowerCase() === String(record.user || '').toLowerCase(),
-            ) || record.user;
-
+            const user = Object.keys(scoreMap).find((u) => u.toLowerCase() === String(record.user || '').toLowerCase()) || record.user;
             if (!user) return;
-
-            scoreMap[user] ??= {
-                verified: [],
-                completed: [],
-                progressed: [],
-            };
-
+            scoreMap[user] ??= { verified: [], completed: [], progressed: [] };
             const { completed, progressed } = scoreMap[user];
 
             if (Number(record.percent) === 100) {
@@ -233,18 +241,11 @@ export async function fetchLeaderboard() {
         });
     });
 
-    const res = Object.entries(scoreMap).map(([user, scores]) => {
+    const result = Object.entries(scoreMap).map(([user, scores]) => {
         const { verified, completed, progressed } = scores;
-        const total = [verified, completed, progressed]
-            .flat()
-            .reduce((prev, cur) => prev + cur.score, 0);
-
-        return {
-            user,
-            total: round(total),
-            ...scores,
-        };
+        const total = [verified, completed, progressed].flat().reduce((prev, cur) => prev + cur.score, 0);
+        return { user, total: round(total), ...scores };
     });
 
-    return [res.sort((a, b) => b.total - a.total), errs];
+    return [result.sort((a, b) => b.total - a.total), errs];
 }
