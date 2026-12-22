@@ -2,6 +2,16 @@
 import { supabase } from '../supabase.js';
 import { fetchList, fetchSiteSettings } from '../content.js';
 
+async function uploadZclFile(file, folder) {
+    if (!file) return null;
+    if (file.size > 100 * 1024 * 1024) throw new Error('Evidence files must be 100 MB or smaller.');
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100) || 'evidence';
+    const path = folder + '/' + Date.now() + '-' + safeName;
+    const { data, error } = await supabase.storage.from('zcl-uploads').upload(path, file, { upsert: false, contentType: file.type || undefined });
+    if (error) throw error;
+    return supabase.storage.from('zcl-uploads').getPublicUrl(data.path).data.publicUrl;
+}
+
 function isHttpUrl(value) {
     try {
         const url = new URL(value);
@@ -21,6 +31,8 @@ export default {
         requirements: [],
         loadingLevels: true,
         busy: false,
+        recordFile: null,
+        levelFile: null,
         message: '',
         isError: false,
 
@@ -160,13 +172,10 @@ export default {
                     </div>
 
                     <label>
-                        Video Proof Link
-                        <input
-                            v-model.trim="record.video_url"
-                            type="url"
-                            placeholder="https://www.youtube.com/watch?v=..."
-                            required
-                        />
+                        Video Proof Link (optional)
+                        <input v-model.trim="record.video_url" type="url" placeholder="Or upload a video file below" />
+                        <small>Alternatively, upload your completion/progress video (max 100 MB).</small>
+                        <input type="file" accept="video/*" @change="recordFile = $event.target.files[0] || null" />
                     </label>
 
                     <label>
@@ -279,13 +288,10 @@ export default {
                     </label>
 
                     <label>
-                        Verification Video
-                        <input
-                            v-model.trim="level.verification_url"
-                            type="url"
-                            placeholder="https://www.youtube.com/watch?v=..."
-                            required
-                        />
+                        Verification Video Link (optional)
+                        <input v-model.trim="level.verification_url" type="url" placeholder="Or upload a verification video below" />
+                        <small>Alternatively, upload the verification video file (max 100 MB).</small>
+                        <input type="file" accept="video/*" @change="levelFile = $event.target.files[0] || null" />
                     </label>
 
                     <label>
@@ -396,7 +402,7 @@ export default {
 
     methods: {
         async submitRecord() {
-            if (!isHttpUrl(this.record.video_url)) {
+            if (!this.recordFile && !isHttpUrl(this.record.video_url)) {
                 this.message = 'Please enter a valid HTTP or HTTPS video link.';
                 this.isError = true;
                 return;
@@ -424,6 +430,7 @@ export default {
                 const { data: authData, error: authError } = await supabase.auth.getUser();
                 if (authError) throw authError;
                 if (!authData.user) throw new Error('Please log in to submit a record.');
+                const proofUrl = this.recordFile ? await uploadZclFile(this.recordFile, 'submissions/records/' + authData.user.id) : this.record.video_url;
 
                 const { error } = await supabase
                     .from('record_submissions')
@@ -432,7 +439,7 @@ export default {
                         username: this.record.username,
                         level_name: this.record.level_name,
                         progress_percent: progress,
-                        video_url: this.record.video_url,
+                        video_url: proofUrl,
                         refresh_rate_hz: hz,
                         notes: this.record.notes || null,
                     });
@@ -442,6 +449,7 @@ export default {
                 this.message = 'Record submitted successfully! It is now waiting for staff review.';
                 this.isError = false;
 
+                this.recordFile = null;
                 this.record = {
                     username: '',
                     level_name: '',
@@ -460,7 +468,7 @@ export default {
         },
 
         async submitLevel() {
-            if (!isHttpUrl(this.level.verification_url)) {
+            if (!this.levelFile && !isHttpUrl(this.level.verification_url)) {
                 this.message = 'Please enter a valid HTTP or HTTPS verification link.';
                 this.isError = true;
                 return;
@@ -488,6 +496,7 @@ export default {
                 const { data: authData, error: authError } = await supabase.auth.getUser();
                 if (authError) throw authError;
                 if (!authData.user) throw new Error('Please log in to submit a level.');
+                const verificationUrl = this.levelFile ? await uploadZclFile(this.levelFile, 'submissions/levels/' + authData.user.id) : this.level.verification_url;
 
                 const { error } = await supabase
                     .from('level_submissions')
@@ -499,7 +508,7 @@ export default {
                         author: this.level.author,
                         creators: this.level.creators || null,
                         verifier: this.level.verifier,
-                        verification_url: this.level.verification_url,
+                        verification_url: verificationUrl,
                         percent_to_qualify: qualify,
                         requested_placement: requestedPlacement,
                         password: this.level.password || null,
@@ -511,6 +520,7 @@ export default {
                 this.message = 'Level submitted successfully! It is now waiting for staff review.';
                 this.isError = false;
 
+                this.levelFile = null;
                 this.level = {
                     submitter_username: '',
                     level_name: '',
