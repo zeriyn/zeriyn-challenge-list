@@ -350,14 +350,30 @@ export default {
             this.busy = true;
             this.setMessage('');
             try {
-                const [recordsResult, levelsResult] = await Promise.all([
+                const [recordsResult, levelsResult, reviewsResult] = await Promise.all([
                     supabase.from('record_submissions').select('*').eq('status', 'pending').order('submitted_at', { ascending: false }),
                     supabase.from('level_submissions').select('*').eq('status', 'pending').order('submitted_at', { ascending: false }),
+                    supabase.from('zcl_level_reviews').select('*'),
                 ]);
                 if (recordsResult.error) throw recordsResult.error;
                 if (levelsResult.error) throw levelsResult.error;
-                this.pendingRecords = recordsResult.data || [];
-                this.pendingLevels = (levelsResult.data || []).map((item) => ({ ...item, approval_placement: item.requested_placement || Math.max(1, this.levels.length + 1) }));
+                if (reviewsResult.error) throw reviewsResult.error;
+                this.levelReviews = reviewsResult.data || [];
+                const signFootage = async (item) => {
+                    if (!item.raw_footage_path) return item;
+                    const { data, error } = await supabase.storage.from('zcl-private-evidence').createSignedUrl(item.raw_footage_path, 3600);
+                    return { ...item, raw_footage_url: error ? '' : data.signedUrl };
+                };
+                const [signedRecords, signedLevels] = await Promise.all([
+                    Promise.all((recordsResult.data || []).map(signFootage)),
+                    Promise.all((levelsResult.data || []).map(signFootage)),
+                ]);
+                const { data: authData } = await supabase.auth.getUser();
+                this.pendingRecords = signedRecords;
+                this.pendingLevels = signedLevels.map((item) => {
+                    const ownVote = this.levelReviews.find((vote) => vote.submission_id === item.id && vote.reviewer_id === authData.user?.id);
+                    return { ...item, my_review: ownVote || null, approval_placement: ownVote?.placement || item.requested_placement || Math.max(1, this.levels.length + 1) };
+                });
                 await this.loadManagement();
             } catch (error) {
                 this.setMessage(error.message || 'Could not refresh the dashboard.', true);
