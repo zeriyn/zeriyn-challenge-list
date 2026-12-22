@@ -130,6 +130,12 @@ begin
     if not found then raise exception 'Level submission not found.'; end if;
     if v_submission.status <> 'pending' then raise exception 'This level submission has already been finalized.'; end if;
 
+    select coalesce(list_initialized, false) into v_list_initialized
+    from public.zcl_site_settings where id = true;
+    if not coalesce(v_list_initialized, false) then
+        raise exception 'Import the current list in Staff > List Editor before reviewing level submissions.';
+    end if;
+
     insert into public.zcl_level_reviews (submission_id, reviewer_id, decision, placement)
     values (p_submission_id, auth.uid(), p_decision, case when p_decision = 'approved' then p_placement else null end)
     on conflict (submission_id, reviewer_id) do update
