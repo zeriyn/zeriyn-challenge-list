@@ -488,7 +488,18 @@ export default {
                 };
                 let result;
                 if (this.editingLevel && this.levelDraft.id) {
+                    const oldLevel = this.levels.find((level) => level.id === this.levelDraft.id);
                     result = await supabase.from('zcl_list_entries').update(payload).eq('id', this.levelDraft.id);
+                    if (!result.error && oldLevel) {
+                        const recordsUpdate = await supabase.from('zcl_records')
+                            .update({ level_id: payload.level_id, level_name: payload.name })
+                            .eq('level_id', String(oldLevel.level_id));
+                        if (recordsUpdate.error) throw recordsUpdate.error;
+                        const submittedRecordsUpdate = await supabase.from('record_submissions')
+                            .update({ level_name: payload.name })
+                            .eq('level_name', oldLevel.name);
+                        if (submittedRecordsUpdate.error) throw submittedRecordsUpdate.error;
+                    }
                 } else {
                     const nextRank = Math.max(0, ...this.levels.map((item) => Number(item.rank || 0))) + 1;
                     result = await supabase.from('zcl_list_entries').insert({ ...payload, rank: nextRank });
