@@ -3,8 +3,7 @@ import { fetchStaticList, fetchSiteSettings } from '../content.js';
 
 const emptyLevel = () => ({
     id: null, rank: 1, name: '', level_id: '', author: '', creators: '',
-    verifier: '', verification_url: '', showcase_url: '',
-                        thumbnail_url: '', thumbnail_url: '',
+    verifier: '', verification_url: '', showcase_url: '', thumbnail_url: '',
     percent_to_qualify: 100, password: '', is_legacy: false,
 });
 
@@ -411,7 +410,6 @@ export default {
                         verifier: item.verifier || '',
                         verification_url: item.verification_url || '',
                         showcase_url: null,
-                        thumbnail_url: null,
                         thumbnail_url: item.thumbnail_url || null,
                         percent_to_qualify: Number(item.percent_to_qualify || 100),
                         password: item.password || '',
