@@ -965,6 +965,39 @@ export default {
             }
         },
 
+        reviewsFor(item) {
+            return this.levelReviews.filter((vote) => vote.submission_id === item.id);
+        },
+
+        async castLevelReview(item, decision) {
+            this.busy = true;
+            try {
+                const placement = Number(item.approval_placement);
+                if (decision === 'approved' && (!Number.isInteger(placement) || placement < 1)) {
+                    throw new Error('Enter your whole-number placement opinion before approving.');
+                }
+                const { data, error } = await supabase.rpc('zcl_cast_level_review', {
+                    p_submission_id: item.id,
+                    p_decision: decision,
+                    p_placement: decision === 'approved' ? placement : null,
+                });
+                if (error) throw error;
+                const result = Array.isArray(data) ? data[0] : data;
+                await this.refresh();
+                if (result?.status === 'approved') {
+                    this.setMessage('All 3 moderators approved. The level was placed at #' + result.average_placement + '.');
+                } else if (result?.status === 'rejected') {
+                    this.setMessage('The level received fewer than 3 approvals and was rejected.');
+                } else {
+                    this.setMessage('Your vote was saved. ' + (result?.review_count || 0) + '/3 moderator votes received.');
+                }
+            } catch (error) {
+                this.setMessage(error.message || 'Could not save your moderator vote.', true);
+            } finally {
+                this.busy = false;
+            }
+        },
+
         async review(table, item, status) {
             this.busy = true;
             try {
