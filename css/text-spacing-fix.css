@@ -1,0 +1,50 @@
+/* Global readability and spacing corrections. */
+html, body, body * { word-spacing: 0.02em; }
+body { line-height: 1.5; }
+h1,h2,h3,h4,h5,h6,p,
+.type-h1,.type-h2,.type-h3,.type-h4,.type-h5,.type-h6,
+.type-headline-lg,.type-headline-md,.type-headline-sm,
+.type-title-lg,.type-title-md,.type-title-sm,
+.type-body,.type-label-lg,.type-label-md,.type-label-sm {
+    letter-spacing: normal;
+    line-height: 1.45;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+h1,.type-h1,.type-headline-lg { margin: 0 0 .65em; letter-spacing: -.02em; }
+h2,.type-h2,.type-headline-md { margin: 0 0 .55em; letter-spacing: -.01em; }
+h3,h4,h5,h6 { margin: 0 0 .45em; }
+p,.type-body { margin: 0 0 .65em; }
+
+/* Remove negative vertical metrics that squeeze text blocks together. */
+h1::before,h1::after,h2::before,h2::after,h3::before,h3::after,
+h4::before,h4::after,h5::before,h5::after,h6::before,h6::after,
+p::before,p::after,dt::before,dt::after,
+[class^="type-"]::before,[class^="type-"]::after {
+    content: none;
+    display: none;
+    margin: 0;
+}
+
+/* Main challenge list spacing. */
+.page-list .list td { padding-block: .25rem; }
+.page-list .list .rank { padding-right: 1.25rem; white-space: nowrap; }
+.page-list .list .level button { padding: .9rem 1.1rem; line-height: 1.5; overflow-wrap: break-word; }
+.page-list .level-container .level { gap: 1.35rem; }
+.page-list .level-container .level .level-authors { column-gap: 1.25rem; row-gap: .65rem; line-height: 1.5; }
+.page-list .level-container .level .records td { padding-block: .55rem; vertical-align: middle; }
+.page-list .level-container .level .records td:not(:last-child) { padding-right: 1.15rem; }
+.page-list .level-container .level .records .user a + a { margin-left: .5rem; }
+.page-list .meta { gap: 1.35rem; }
+.page-list .meta p,.page-list .meta li { line-height: 1.55; overflow-wrap: break-word; }
+.page-list .meta .editors li { gap: .65rem; }
+
+/* Keep leaderboard columns readable as well. */
+.page-leaderboard .board td,.page-leaderboard .player .table td { padding-block: .55rem; }
+.page-leaderboard .player { gap: 1.35rem; }
+
+@media (max-width: 900px) {
+    .page-list { grid-template-columns: minmax(0,1fr); height: auto; overflow-y: auto; }
+    .page-list .list-container,.page-list .level-container,.page-list .meta-container { min-width: 0; padding: 1rem; }
+    .page-list .level-container .level { max-width: none; padding-right: 0; }
+}
