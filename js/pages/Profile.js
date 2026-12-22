@@ -13,7 +13,7 @@ export default {
         isError: false,
     }),
 
-    template: \`
+    template: `
         <main class="page-submissions">
             <section class="submission-shell">
                 <div class="submission-heading">
@@ -76,7 +76,7 @@ export default {
                 </form>
             </section>
         </main>
-    \`,
+    `,
 
     computed: {
         windowlessProfileUrl() {
