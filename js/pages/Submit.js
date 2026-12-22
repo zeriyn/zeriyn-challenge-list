@@ -460,6 +460,9 @@ export default {
                 const { data: authData, error: authError } = await supabase.auth.getUser();
                 if (authError) throw authError;
                 if (!authData.user) throw new Error('Please log in to submit a record.');
+                const banCheck = await supabase.rpc('zcl_is_account_banned', { p_user_id: authData.user.id });
+                if (banCheck.error) throw banCheck.error;
+                if (banCheck.data === true) throw new Error('Your ZCL account is banned from submitting.');
                 const proofUrl = this.recordFile ? await uploadZclFile(this.recordFile, 'submissions/records/' + authData.user.id) : (this.record.video_url || null);
                 const rawFootagePath = await uploadRawFootage(this.recordRawFile, 'records/' + authData.user.id);
 
@@ -534,6 +537,9 @@ export default {
                 const { data: authData, error: authError } = await supabase.auth.getUser();
                 if (authError) throw authError;
                 if (!authData.user) throw new Error('Please log in to submit a level.');
+                const banCheck = await supabase.rpc('zcl_is_account_banned', { p_user_id: authData.user.id });
+                if (banCheck.error) throw banCheck.error;
+                if (banCheck.data === true) throw new Error('Your ZCL account is banned from submitting.');
                 const verificationUrl = this.levelFile ? await uploadZclFile(this.levelFile, 'submissions/levels/' + authData.user.id) : (this.level.verification_url || null);
                 const rawFootagePath = await uploadRawFootage(this.levelRawFile, 'levels/' + authData.user.id);
 
