@@ -542,3 +542,12 @@
     margin: 0.35rem 0 1rem;
     font-size: 0.85rem;
 }
+
+
+/* Community level opinions */
+.opinions-shell{width:min(100%,58rem)}
+.opinions-results{margin-top:1.5rem}
+.opinions-average{margin:.5rem 0 1rem;opacity:.85}
+.opinion-entry{padding:.9rem 0;border-top:1px solid #88888833}
+.opinion-entry p{margin:.25rem 0;line-height:1.55;overflow-wrap:anywhere}
+.opinion-entry small{display:inline-block;margin-top:.35rem;opacity:.6}
