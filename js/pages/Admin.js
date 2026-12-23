@@ -95,6 +95,7 @@ export default {
         bans: [],
         accountBans: [],
         accountMembers: [],
+        auditLogs: [],
         selectedBanUserId: '',
         banAccountReason: '',
         banDraft: { username: '', reason: '' },
@@ -142,7 +143,7 @@ export default {
 
                     <nav class="admin-main-tabs">
                         <button v-for="tab in tabs" :key="tab.id" type="button"
-                            :class="{ active: activeTab === tab.id }" @click="activeTab = tab.id">
+                            :class="{ active: activeTab === tab.id }" @click="openTab(tab.id)">
                             {{ tab.label }}
                         </button>
                     </nav>
@@ -350,6 +351,33 @@ export default {
                         <p v-if="!bans.length" class="admin-empty">There are no banned usernames.</p>
                     </section>
 
+                    <section v-else-if="activeTab === 'audit'" class="admin-section">
+                        <div class="admin-section-heading">
+                            <div><h2>Staff Activity Log</h2><p class="form-description">Private owner-only history of changes made by staff across ZCL data, including additions, edits, and deletions.</p></div>
+                            <button class="submission-secondary-button" type="button" @click="loadAuditLogs" :disabled="busy">Refresh Log</button>
+                        </div>
+                        <p v-if="!auditLogs.length" class="admin-empty">No staff changes have been recorded yet. New changes will appear here after the audit migration is installed.</p>
+                        <div class="admin-table-wrap" v-else>
+                            <table class="admin-table">
+                                <thead><tr><th>Date</th><th>Staff Member</th><th>Action</th><th>Area</th><th>Details</th></tr></thead>
+                                <tbody>
+                                    <tr v-for="entry in auditLogs" :key="entry.id">
+                                        <td>{{ formatDate(entry.created_at) }}</td>
+                                        <td>{{ entry.actor_email || entry.actor_id || 'Unknown staff' }}</td>
+                                        <td>{{ entry.operation }}</td>
+                                        <td>{{ entry.table_name }}</td>
+                                        <td>
+                                            <details>
+                                                <summary>View change</summary>
+                                                <pre class="admin-audit-json">{{ formatAuditData(entry) }}</pre>
+                                            </details>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
                     <section v-else-if="activeTab === 'only-me'" class="admin-section">
                         <h2>ONLY ME — Staff Management</h2>
                         <p class="form-description">Only the site owner can access this area. Promote registered members to moderators or remove their staff access.</p>
@@ -408,7 +436,7 @@ export default {
                 { id: 'records', label: 'Completions' },
                 { id: 'site', label: 'Site Settings' },
                 { id: 'bans', label: 'Bans' },
-                ...(this.isOwner ? [{ id: 'only-me', label: 'ONLY ME' }] : []),
+                ...(this.isOwner ? [{ id: 'audit', label: 'Staff Activity' }, { id: 'only-me', label: 'ONLY ME' }] : []),
             ];
         },
     },
@@ -427,6 +455,30 @@ export default {
     },
 
     methods: {
+        async openTab(tabId) {
+            this.activeTab = tabId;
+            if (tabId === 'audit' && this.isOwner) await this.loadAuditLogs();
+        },
+
+        async loadAuditLogs() {
+            if (!this.isOwner) return;
+            this.busy = true;
+            try {
+                const { data, error } = await supabase.from('zcl_staff_audit_log')
+                    .select('*').order('created_at', { ascending: false }).limit(500);
+                if (error) throw error;
+                this.auditLogs = data || [];
+            } catch (error) {
+                this.setMessage('Could not load staff activity. Run supabase/staff-audit-log.sql in Supabase. Details: ' + error.message, true);
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        formatAuditData(entry) {
+            return JSON.stringify({ before: entry.old_data, after: entry.new_data }, null, 2);
+        },
+
         setMessage(message, isError = false) {
             this.message = message;
             this.isError = isError;
