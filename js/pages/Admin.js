@@ -54,7 +54,7 @@ async function uploadZclFile(file, folder) {
 
 const emptyLevel = () => ({
     id: null, rank: 1, name: '', level_id: '', author: '', creators: '',
-    verifier: '', verification_url: '', thumbnail_url: '',
+    verifier: '', verification_url: '', thumbnail_url: '', quote: '', level_length: '', object_count: '', difficulty: '', version: '', song: '',
     percent_to_qualify: 100, password: '', is_legacy: false,
 });
 
@@ -236,6 +236,12 @@ export default {
                                 <label>Verification Video URL (optional)<input v-model.trim="levelDraft.verification_url" type="url" placeholder="Or upload a video below" /></label>\n                                <label>Verification Video File (optional)<input type="file" accept="video/*" @change="verificationFile = $event.target.files[0] || null" /><small>Upload a video instead of using a link (max 100 MB).</small></label>
                                 <label>Thumbnail Image URL (optional)<input v-model.trim="levelDraft.thumbnail_url" type="url" placeholder="Or upload an image below" /></label>
                                 <label>Thumbnail Image File (optional)<input type="file" accept="image/*" @change="thumbnailFile = $event.target.files[0] || null" /><small>Upload a custom level thumbnail (max 10 MB). This overrides the video thumbnail.</small></label>
+                                <label>Level Length<input v-model.trim="levelDraft.level_length" maxlength="50" placeholder="2m:45s" /></label>
+                                <label>Object Count<input v-model.trim="levelDraft.object_count" maxlength="30" placeholder="189605" /></label>
+                                <label>In-Game Difficulty<input v-model.trim="levelDraft.difficulty" maxlength="80" placeholder="Extreme Demon" /></label>
+                                <label>Created In<input v-model.trim="levelDraft.version" maxlength="30" placeholder="2.2" /></label>
+                                <label>Newgrounds Song<input v-model.trim="levelDraft.song" maxlength="180" /></label>
+                                <label class="admin-span-all">Level Quote (optional)<input v-model.trim="levelDraft.quote" maxlength="300" /></label>
                                 <label>Password<input v-model.trim="levelDraft.password" maxlength="100" /></label>
                             </div>
                             <label class="admin-inline-check"><input v-model="levelDraft.is_legacy" type="checkbox" /> Mark as Legacy</label>
@@ -982,6 +988,12 @@ export default {
                     verifier: this.levelDraft.verifier || '',
                     verification_url: verificationUrl,
                     thumbnail_url: thumbnailUrl,
+                    quote: this.levelDraft.quote || '',
+                    level_length: this.levelDraft.level_length || '',
+                    object_count: this.levelDraft.object_count || '',
+                    difficulty: this.levelDraft.difficulty || '',
+                    version: this.levelDraft.version || '',
+                    song: this.levelDraft.song || '',
                     percent_to_qualify: Number(this.levelDraft.percent_to_qualify),
                     password: this.levelDraft.password || '',
                     is_legacy: Boolean(this.levelDraft.is_legacy),
