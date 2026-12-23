@@ -1,4 +1,22 @@
 export default {
+    data() {
+        return {
+            changelogTab: 'classic',
+            changelog: {
+                classic: [
+                    {
+                        date: '12/22/2026',
+                        entries: [
+                            'Added a changelog panel to the main menu.',
+                            'Refreshed the main menu styling to match the rest of the site.',
+                            'Added quick links to the Zeriyn YouTube channel and Discord server.',
+                        ],
+                    },
+                ],
+                platformer: [],
+            },
+        };
+    },
     template: `
         <main class="home-page">
             <section class="home-hero">
@@ -16,6 +34,28 @@ export default {
                     </div>
                 </div>
             </section>
+
+            <section class="home-changelog-section" aria-labelledby="home-changelog-title">
+                <div class="home-changelog-panel">
+                    <div class="home-changelog-tabs" role="tablist" aria-label="Changelog game mode">
+                        <span id="home-changelog-title" class="home-changelog-heading">CHANGELOG</span>
+                        <button type="button" role="tab" :aria-selected="changelogTab === 'classic'" :class="{ active: changelogTab === 'classic' }" @click="changelogTab = 'classic'">CLASSIC</button>
+                        <button type="button" role="tab" :aria-selected="changelogTab === 'platformer'" :class="{ active: changelogTab === 'platformer' }" @click="changelogTab = 'platformer'">PLATFORMER</button>
+                    </div>
+                    <div class="home-changelog-content" role="tabpanel">
+                        <template v-if="changelog[changelogTab].length">
+                            <article v-for="(group, index) in changelog[changelogTab]" :key="group.date + index" class="home-changelog-date-group">
+                                <h3>{{ group.date }}</h3>
+                                <ul>
+                                    <li v-for="(entry, entryIndex) in group.entries" :key="entryIndex">{{ entry }}</li>
+                                </ul>
+                            </article>
+                        </template>
+                        <p v-else class="home-changelog-empty">No {{ changelogTab }} updates have been posted yet.</p>
+                    </div>
+                </div>
+            </section>
+
             <section class="home-social-section">
                 <div class="home-social-heading">
                     <p class="home-eyebrow">STAY CONNECTED</p>
