@@ -1,20 +1,21 @@
 export default {
     data() {
         return {
-            changelogTab: 'classic',
-            changelog: {
-                classic: [
-                    {
-                        date: '12/22/2026',
-                        entries: [
-                            'Added a changelog panel to the main menu.',
-                            'Refreshed the main menu styling to match the rest of the site.',
-                            'Added quick links to the Zeriyn YouTube channel and Discord server.',
-                        ],
-                    },
-                ],
-                platformer: [],
-            },
+            changelog: [
+                {
+                    date: '12/21/2026',
+                    entries: [
+                        'MELTDOWN was raised from #1493 to #1480, above The Flawless and below Schizophrenia.',
+                        'Silverstone Hills was lowered from #1332 to #1356, above Red World Rebirth and below ILOVECYAN.',
+                    ],
+                },
+                {
+                    date: '12/20/2026',
+                    entries: [
+                        'Astral Divinity was lowered from #611 to #616, above Static Ignition and below Glitched Memories.',
+                    ],
+                },
+            ],
         };
     },
     template: `
@@ -37,21 +38,20 @@ export default {
 
             <section class="home-changelog-section" aria-labelledby="home-changelog-title">
                 <div class="home-changelog-panel">
-                    <div class="home-changelog-tabs" role="tablist" aria-label="Changelog game mode">
+                    <div class="home-changelog-header">
                         <span id="home-changelog-title" class="home-changelog-heading">CHANGELOG</span>
-                        <button type="button" role="tab" :aria-selected="changelogTab === 'classic'" :class="{ active: changelogTab === 'classic' }" @click="changelogTab = 'classic'">CLASSIC</button>
-                        <button type="button" role="tab" :aria-selected="changelogTab === 'platformer'" :class="{ active: changelogTab === 'platformer' }" @click="changelogTab = 'platformer'">PLATFORMER</button>
+                        <span class="home-changelog-subtitle">LEVEL PLACEMENTS &amp; MOVEMENTS</span>
                     </div>
-                    <div class="home-changelog-content" role="tabpanel">
-                        <template v-if="changelog[changelogTab].length">
-                            <article v-for="(group, index) in changelog[changelogTab]" :key="group.date + index" class="home-changelog-date-group">
+                    <div class="home-changelog-content" role="region" aria-labelledby="home-changelog-title">
+                        <template v-if="changelog.length">
+                            <article v-for="(group, index) in changelog" :key="group.date + index" class="home-changelog-date-group">
                                 <h3>{{ group.date }}</h3>
                                 <ul>
                                     <li v-for="(entry, entryIndex) in group.entries" :key="entryIndex">{{ entry }}</li>
                                 </ul>
                             </article>
                         </template>
-                        <p v-else class="home-changelog-empty">No {{ changelogTab }} updates have been posted yet.</p>
+                        <p v-else class="home-changelog-empty">No level placements or movements have been posted yet.</p>
                     </div>
                 </div>
             </section>
