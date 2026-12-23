@@ -59,6 +59,17 @@ async function fetchApprovedSubmissions() {
     };
 }
 
+// Reuse list data during quick navigation so pages don't repeat the same
+// database reads. The short expiry keeps staff edits visible promptly.
+let cachedListPromise = null;
+let cachedListAt = 0;
+export function fetchList() {
+    if (cachedListPromise && Date.now() - cachedListAt < 15000) return cachedListPromise;
+    cachedListAt = Date.now();
+    cachedListPromise = loadList();
+    return cachedListPromise;
+}
+
 function mapManagedLevel(row) {
     return {
         id: row.level_id,
@@ -84,7 +95,7 @@ function mapManagedLevel(row) {
     };
 }
 
-export async function fetchList() {
+async function loadList() {
     try {
         const [staticEntries, approved] = await Promise.all([
             fetchStaticList(),
@@ -167,7 +178,7 @@ export async function fetchList() {
     }
 }
 
-export async function fetchSiteSettings() {
+async function loadSiteSettings() {
     const defaults = {
         editors: await fetchDefaultEditors(),
         requirements: [
@@ -196,6 +207,15 @@ export async function fetchSiteSettings() {
         console.warn('Using bundled site settings.', error);
         return defaults;
     }
+}
+
+let cachedSettingsPromise = null;
+let cachedSettingsAt = 0;
+export function fetchSiteSettings() {
+    if (cachedSettingsPromise && Date.now() - cachedSettingsAt < 60000) return cachedSettingsPromise;
+    cachedSettingsAt = Date.now();
+    cachedSettingsPromise = loadSiteSettings();
+    return cachedSettingsPromise;
 }
 
 async function fetchDefaultEditors() {
