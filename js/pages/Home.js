@@ -16,6 +16,25 @@ export default {
                     </div>
                 </div>
             </section>
+            <section class="home-social-section">
+                <div class="home-social-heading">
+                    <p class="home-eyebrow">STAY CONNECTED</p>
+                    <h2>Join the Zeriyn community</h2>
+                    <p>Follow along on YouTube and join the Discord server to chat, get updates, and connect with other players.</p>
+                </div>
+                <div class="home-social-cards">
+                    <a class="home-social-card home-youtube-card" href="https://www.youtube.com/@xZeriyn" target="_blank" rel="noopener noreferrer">
+                        <span class="home-social-icon" aria-hidden="true">▶</span>
+                        <span class="home-social-card-copy"><strong>YouTube</strong><small>Watch videos and keep up with Zeriyn.</small></span>
+                        <span class="home-social-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    <a class="home-social-card home-discord-card" href="https://discord.gg/cfjtYh78k" target="_blank" rel="noopener noreferrer">
+                        <span class="home-social-icon" aria-hidden="true">☁</span>
+                        <span class="home-social-card-copy"><strong>Discord</strong><small>Join the community and talk Geometry Dash.</small></span>
+                        <span class="home-social-arrow" aria-hidden="true">↗</span>
+                    </a>
+                </div>
+            </section>
         </main>
     `,
 };
