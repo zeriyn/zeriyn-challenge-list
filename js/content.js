@@ -67,6 +67,7 @@ function mapManagedLevel(row) {
         verifier: row.verifier || '',
         verification: row.verification_url || '',
         showcase: row.showcase_url || '',
+        thumbnail: row.thumbnail_url || '',
         percentToQualify: Number(row.percent_to_qualify || 100),
         password: row.password || '',
         path: 'managed-' + row.id,
