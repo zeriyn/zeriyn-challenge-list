@@ -17,20 +17,31 @@ export default {
         <main v-if="loading"><Spinner /></main>
         <main v-else class="page-list page-list-pointercrate">
             <div class="list-container">
-                <div class="pointercrate-level-list" v-if="list">
-                    <article v-for="([level, err], i) in list" :key="level?.id || level?.path || i" class="pointercrate-level-card" :class="{ 'pointercrate-error': !level }">
-                        <p class="pointercrate-rank">{{ i + 1 <= 150 && !level?.isLegacy ? '#' + (i + 1) : 'Legacy' }}</p>
-                        <router-link v-if="level" class="pointercrate-level-link" :to="'/level/' + encodeURIComponent(level.id || level.path)">
-                            <img v-if="thumbnail(level)" class="pointercrate-level-thumb" :src="thumbnail(level)" :alt="level.name + ' thumbnail'" loading="lazy" />
+                <div class="list-search">
+                    <input
+                        v-model.trim="searchQuery"
+                        type="search"
+                        class="list-search-input"
+                        placeholder="Search levels, creators, or verifiers..."
+                        aria-label="Search levels"
+                    />
+                    <span v-if="searchQuery" class="list-search-count">{{ filteredList.length }} result{{ filteredList.length === 1 ? '' : 's' }}</span>
+                </div>
+                <div class="pointercrate-level-list" v-if="filteredList.length">
+                    <article v-for="item in filteredList" :key="item.level?.id || item.level?.path || item.index" class="pointercrate-level-card" :class="{ 'pointercrate-error': !item.level }">
+                        <p class="pointercrate-rank">{{ item.rank <= 150 && !item.level?.isLegacy ? '#' + item.rank : 'Legacy' }}</p>
+                        <router-link v-if="item.level" class="pointercrate-level-link" :to="'/level/' + encodeURIComponent(item.level.id || item.level.path)">
+                            <img v-if="thumbnail(item.level)" class="pointercrate-level-thumb" :src="thumbnail(item.level)" :alt="item.level.name + ' thumbnail'" loading="lazy" />
                             <div class="pointercrate-level-copy">
-                                <h2>{{ level.name }}</h2>
-                                <p>published by <strong>{{ level.author || 'Unknown' }}</strong></p>
-                                <small>{{ score(i + 1, level.percentToQualify || 100, level.percentToQualify || 100).toFixed(2) }} ({{ level.percentToQualify || 100 }}%) — {{ score(i + 1, 100, level.percentToQualify || 100).toFixed(2) }} (100%) points</small>
+                                <h2>{{ item.level.name }}</h2>
+                                <p>published by <strong>{{ item.level.author || 'Unknown' }}</strong></p>
+                                <small>{{ score(item.rank, item.level.percentToQualify || 100, item.level.percentToQualify || 100).toFixed(2) }} ({{ item.level.percentToQualify || 100 }}%) — {{ score(item.rank, 100, item.level.percentToQualify || 100).toFixed(2) }} (100%) points</small>
                             </div>
                         </router-link>
-                        <div v-else class="pointercrate-level-copy"><h2>Level unavailable</h2><small>{{ err }}</small></div>
+                        <div v-else class="pointercrate-level-copy"><h2>Level unavailable</h2><small>{{ item.err }}</small></div>
                     </article>
                 </div>
+                <p v-else class="list-search-empty">No levels match "{{ searchQuery }}".</p>
             </div>
             <aside class="meta-container">
                 <div class="meta">
@@ -50,7 +61,19 @@ export default {
             </aside>
         </main>
     `,
-    data: () => ({ list: [], settings: { editors: [], requirements: [] }, loading: true, store }),
+    data: () => ({ list: [], searchQuery: '', settings: { editors: [], requirements: [] }, loading: true, store }),
+    computed: {
+        filteredList() {
+            const query = this.searchQuery.toLocaleLowerCase();
+            return (this.list || []).map(([level, err], index) => ({ level, err, index, rank: index + 1 }))
+                .filter(({ level }) => {
+                    if (!query) return true;
+                    if (!level) return false;
+                    const fields = [level.name, level.author, level.verifier, ...(level.creators || [])];
+                    return fields.some((value) => String(value || '').toLocaleLowerCase().includes(query));
+                });
+        },
+    },
     async mounted() {
         const [list, settings] = await Promise.all([fetchList(), fetchSiteSettings()]);
         this.list = list || [];
