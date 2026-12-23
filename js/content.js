@@ -26,7 +26,9 @@ export async function fetchStaticList() {
 }
 
 async function fetchApprovedSubmissions() {
-    const [levelResult, recordResult] = await Promise.all([
+    // Run all independent Supabase reads together instead of waiting through
+    // multiple network round-trips before the list can render.
+    const [levelResult, recordResult, managedRecordsResult] = await Promise.all([
         supabase.from('level_submissions')
             .select('id, level_name, level_id, author, creators, verifier, verification_url, percent_to_qualify, level_length, password, submitted_at, removed_from_list')
             .eq('status', 'approved')
@@ -35,20 +37,19 @@ async function fetchApprovedSubmissions() {
         supabase.from('record_submissions')
             .select('id, username, level_name, progress_percent, video_url, refresh_rate_hz, submitted_at')
             .eq('status', 'approved').order('submitted_at', { ascending: true }),
+        supabase.from('zcl_records')
+            .select('id, level_id, level_name, username, progress_percent, video_url, refresh_rate_hz, mobile')
+            .order('created_at', { ascending: true }),
     ]);
 
     if (levelResult.error) console.warn('Could not load approved level submissions.', levelResult.error);
     if (recordResult.error) console.warn('Could not load approved record submissions.', recordResult.error);
 
     let managedRecords = [];
-    try {
-        const result = await supabase.from('zcl_records')
-            .select('id, level_id, level_name, username, progress_percent, video_url, refresh_rate_hz, mobile')
-            .order('created_at', { ascending: true });
-        if (result.error) throw result.error;
-        managedRecords = result.data || [];
-    } catch (error) {
-        console.warn('Staff-managed records are unavailable until the staff-management migration is installed.', error);
+    if (managedRecordsResult.error) {
+        console.warn('Staff-managed records are unavailable until the staff-management migration is installed.', managedRecordsResult.error);
+    } else {
+        managedRecords = managedRecordsResult.data || [];
     }
 
     return {
