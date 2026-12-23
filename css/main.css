@@ -227,3 +227,34 @@ main.dark {
         linear-gradient(145deg, rgba(20, 54, 37, .35), transparent 48%);
 }
 
+
+
+/* Align the ZCL wordmark with the navigation and make it a clear home link. */
+header {
+    align-items: center;
+}
+header .logo {
+    align-self: stretch;
+    align-items: center;
+}
+header .logo .logo__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: .25rem 0;
+    color: inherit;
+    font-family: "Lexend", sans-serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.045em;
+    text-decoration: none;
+    white-space: nowrap;
+}
+header .logo .logo__link:hover {
+    opacity: .82;
+}
+header .nav {
+    align-items: stretch;
+}
