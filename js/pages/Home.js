@@ -1,7 +1,4 @@
-import { fetchList } from '../content.js';
-
 export default {
-    data: () => ({ levelCount: 0 }),
     template: `
         <main class="home-page">
             <section class="home-hero">
@@ -19,33 +16,6 @@ export default {
                     </div>
                 </div>
             </section>
-            <div class="home-stat-strip">
-                <div><strong>{{ levelCount }}</strong><span>Ranked levels</span></div>
-                <div><strong>Community</strong><span>Driven placements</span></div>
-                <div><strong>Open</strong><span>Record submissions</span></div>
-            </div>
-            <section class="home-github-section">
-                <div class="home-github-action">
-                    <a href="https://github.com/zeriyn/zeriyn-challenge-list" target="_blank" rel="noopener noreferrer">◉ &nbsp; View the repository</a>
-                </div>
-                <div class="home-github-copy">
-                    <p class="home-eyebrow">BUILT AROUND THE COMMUNITY</p>
-                    <h2>Get involved with ZCL</h2>
-                    <p>Have a new level to submit, a record to verify, or feedback about a placement? Head to the submissions and opinions pages to help the list grow.</p>
-                    <router-link to="/submit">Contribute to the list <span aria-hidden="true">→</span></router-link>
-                </div>
-            </section>
-            <div class="home-bottom-strip">
-                <span>Community powered</span><span>Geometry Dash challenges</span><span>Made for players</span>
-            </div>
         </main>
     `,
-    async mounted() {
-        try {
-            const list = await fetchList();
-            this.levelCount = (list || []).filter(item => item && item[0]).length;
-        } catch (error) {
-            console.warn('Could not load the ranked level count.', error);
-        }
-    },
 };
