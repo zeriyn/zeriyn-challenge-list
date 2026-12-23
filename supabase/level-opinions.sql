@@ -32,7 +32,7 @@ begin
    and (r.progress_percent=100 or (coalesce(v_rank,999)<=75 and r.progress_percent>=v_required))
   union all
   select 1 from public.record_submissions r where r.status='approved' and lower(trim(r.username))=lower(v_username)
-   and (r.level_id=p_level_id or lower(trim(r.level_name))=lower(trim(p_level_name)))
+   and lower(trim(r.level_name))=lower(trim(p_level_name))
    and (r.progress_percent=100 or (coalesce(v_rank,999)<=75 and r.progress_percent>=v_required))
  ) into v_ok;
  if not v_ok then raise exception 'You need an approved completion or qualifying record for this level.'; end if;
