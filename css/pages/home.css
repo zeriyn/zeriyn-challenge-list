@@ -73,6 +73,49 @@
 .home-shortcut-icon { color: #a92e35; font-size: 1.7rem; line-height: 1.2; }
 .home-shortcuts strong { font-size: .95rem; }
 .home-shortcuts small { color: var(--color-on-background); opacity: .68; font-size: .75rem; font-weight: 500; }
+.home-social-section {
+    width: min(100% - 2rem, 76rem);
+    margin: 1rem auto 0;
+    padding: 2.2rem clamp(1.5rem, 7vw, 7rem) 2.8rem;
+    box-sizing: border-box;
+    background: var(--color-background);
+    border-top: 1px solid rgba(184,145,69,.22);
+}
+.home-social-heading { max-width: 58rem; margin: 0 auto 1.4rem; }
+.home-social-heading h2 { margin: 0 0 .45rem; font-size: clamp(1.35rem, 2.5vw, 1.8rem); }
+.home-social-heading > p:last-child { max-width: 42rem; margin: 0; opacity: .72; line-height: 1.55; }
+.home-social-cards { max-width: 58rem; margin: 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.home-social-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1.2rem 1.25rem;
+    box-sizing: border-box;
+    border: 1px solid rgba(184,145,69,.35);
+    border-radius: .35rem;
+    background: var(--color-background-hover);
+    color: var(--color-on-background);
+    text-decoration: none;
+    transition: transform .16s ease, border-color .16s ease, background .16s ease;
+}
+.home-social-card:hover { transform: translateY(-3px); border-color: #a92e35; background: var(--color-background); }
+.home-social-icon {
+    display: grid;
+    flex: 0 0 2.8rem;
+    width: 2.8rem;
+    height: 2.8rem;
+    place-items: center;
+    border-radius: .45rem;
+    background: #a92e35;
+    color: white;
+    font-size: 1.25rem;
+}
+.home-discord-card .home-social-icon { background: #5865f2; }
+.home-social-card-copy { display: grid; gap: .25rem; min-width: 0; }
+.home-social-card-copy strong { font-size: 1rem; }
+.home-social-card-copy small { font-size: .78rem; font-weight: 500; opacity: .72; line-height: 1.4; }
+.home-social-arrow { margin-left: auto; color: #a92e35; font-size: 1.2rem; }
 .home-page.dark,
 main.home-page.dark {
     background-color: var(--color-background);
@@ -81,13 +124,20 @@ main.home-page.dark {
         radial-gradient(circle, rgba(220,241,228,.42) 0 1px, transparent 2px),
         radial-gradient(ellipse at 50% 0, rgba(38,100,66,.22), transparent 65%);
 }
-.home-page.dark .home-hero { background: var(--color-background); }
+.home-page.dark .home-hero,
+.home-page.dark .home-social-section { background: var(--color-background); }
 .home-page.dark .home-eyebrow,
-.home-page.dark .home-shortcut-icon { color: #d46a70; }
-.home-page.dark .home-primary-button { background: #a92e35; color: #fff; }
+.home-page.dark .home-shortcut-icon,
+.home-page.dark .home-social-arrow { color: #d46a70; }
+.home-page.dark .home-primary-button,
+.home-page.dark .home-social-icon { background: #a92e35; color: #fff; }
 .home-page.dark .home-primary-button:hover { background: #84232a; }
+.home-page.dark .home-social-card { background: var(--color-background-hover); color: var(--color-on-background); }
+.home-page.dark .home-social-card:hover { background: #172b21; border-color: #d46a70; }
+.home-page.dark .home-discord-card .home-social-icon { background: #5865f2; }
 @media (max-width: 680px) {
     .home-page::before, .home-page::after { width: 1rem; opacity: .35; }
-    .home-hero { width: 100%; padding-inline: 2rem; }
+    .home-hero, .home-social-section { width: 100%; padding-inline: 2rem; }
     .home-shortcuts { gap: 1.2rem 1.8rem; }
+    .home-social-cards { grid-template-columns: 1fr; }
 }
