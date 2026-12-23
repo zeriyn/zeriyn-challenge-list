@@ -3,6 +3,14 @@ import { embed } from '../util.js';
 import ModeratorName from '../components/ModeratorName.js';
 import LevelAuthors from '../components/List/LevelAuthors.js';
 
+function isDirectVideo(url) {
+    if (!url) return false;
+    try {
+        const path = new URL(url, window.location.href).pathname.toLowerCase();
+        return /\\.(mp4|webm|ogg|mov|m4v)$/.test(path);
+    } catch { return /\\.(mp4|webm|ogg|mov|m4v)(?:[?#]|$)/i.test(String(url)); }
+}
+
 function videoThumbnail(level) {
     if (level?.thumbnail) return level.thumbnail;
     const url = String(level?.showcase || level?.verification || '');
@@ -24,7 +32,8 @@ export default {
                     <LevelAuthors :author="level.author" :creators="level.creators" :verifier="level.verifier" :moderators="settings.editors" />
                 </div>
                 <p v-if="level.quote" class="level-detail-quote">“{{ level.quote }}”</p>
-                <iframe v-if="video" class="level-detail-video" :src="video" title="Level video" frameborder="0" allowfullscreen></iframe>
+                <video v-if="directVideo" class="level-detail-video level-detail-file-video" :src="videoSource" controls playsinline preload="metadata">Your browser does not support this video.</video>
+                <iframe v-else-if="video" class="level-detail-video" :src="video" title="Level video" frameborder="0" allowfullscreen></iframe>
                 <img v-else-if="thumbnail" class="level-detail-video-image" :src="thumbnail" :alt="level.name + ' thumbnail'" />
                 <div class="level-detail-stats">
                     <div><strong>Level Password</strong><span>{{ level.password || 'Free Copy' }}</span></div>
@@ -58,7 +67,9 @@ export default {
         <main v-else class="page-level-detail"><h1>Level not found</h1><router-link to="/">Back to the list</router-link></main>
     `,
     computed: {
-        video() { return this.level ? embed(this.level.showcase || this.level.verification) : ''; },
+        videoSource() { return this.level ? String(this.level.showcase || this.level.verification || '') : ''; },
+        directVideo() { return isDirectVideo(this.videoSource); },
+        video() { return this.videoSource && !this.directVideo ? embed(this.videoSource) : ''; },
         thumbnail() { return videoThumbnail(this.level); },
         nextLevel() {
             const list = this._list || [];
