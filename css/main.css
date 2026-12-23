@@ -258,3 +258,18 @@ header .logo .logo__link:hover {
 header .nav {
     align-items: stretch;
 }
+
+
+/* Keep the home page backdrop a clean, uninterrupted evergreen green. */
+body:has(.home-page) {
+    background-color: #155b3b;
+    background-image: none;
+}
+main.home-page {
+    background-color: #155b3b !important;
+    background-image: none !important;
+}
+main.home-page.dark {
+    background-color: #0b1712 !important;
+    background-image: none !important;
+}
