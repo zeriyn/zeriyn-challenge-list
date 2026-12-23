@@ -2,32 +2,18 @@
 .home-page {
     position: relative;
     display: block;
-    min-height: 100%;
-    overflow: hidden;
+    min-height: calc(100vh - 4rem);
+    height: auto;
+    flex: 1 0 auto;
+    overflow: visible;
     isolation: isolate;
     background-color: #155b3b;
     color: var(--color-on-background);
     background-image: none;
 }
+/* Keep the home page clean; no decorative side pattern. */
 .home-page::before,
-.home-page::after {
-    content: "";
-    position: fixed;
-    z-index: -1;
-    top: 4rem;
-    bottom: 0;
-    width: clamp(3rem, 9vw, 9rem);
-    pointer-events: none;
-    opacity: .72;
-    background-color: #155b3b;
-    background-image:
-        linear-gradient(135deg, transparent 42%, rgba(184,145,69,.38) 43% 45%, transparent 46%),
-        repeating-linear-gradient(0deg, transparent 0 58px, rgba(184,145,69,.18) 59px 61px, transparent 62px 120px),
-        repeating-linear-gradient(90deg, #155b3b 0 42px, #0f432c 43px 84px, #23764e 85px 126px, #123d2b 127px 168px);
-    mask-image: repeating-linear-gradient(0deg, #000 0 100px, transparent 101px 112px);
-}
-.home-page::before { left: 0; }
-.home-page::after { right: 0; transform: scaleX(-1); }
+.home-page::after { display: none; }
 .home-hero {
     width: min(100% - 2rem, 76rem);
     min-height: 20rem;
@@ -218,3 +204,15 @@ main.home-page.dark {
     .home-changelog-content { max-height: 22rem; padding: 1.2rem 1rem 1.4rem; }
     .home-changelog-date-group li { font-size: .88rem; }
 }
+
+
+/* Let the entire home page flow vertically so the community section is reachable. */
+html, body { min-height: 100%; }
+body { height: auto; min-height: 100vh; }
+.home-page {
+    height: auto !important;
+    min-height: calc(100vh - 4rem);
+    overflow: visible !important;
+    padding-bottom: 2rem;
+}
+.home-social-section { margin-bottom: 2rem; }
