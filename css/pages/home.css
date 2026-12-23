@@ -8,7 +8,6 @@
     background-color: var(--color-background);
     color: var(--color-on-background);
     background-image:
-        radial-gradient(circle, rgba(255,255,255,.72) 0 1px, transparent 2px),
         radial-gradient(ellipse at 50% 0, rgba(183,218,192,.18), transparent 65%);
     background-size: 73px 91px, auto;
 }
@@ -121,7 +120,6 @@ main.home-page.dark {
     background-color: var(--color-background);
     color: var(--color-on-background);
     background-image:
-        radial-gradient(circle, rgba(220,241,228,.42) 0 1px, transparent 2px),
         radial-gradient(ellipse at 50% 0, rgba(38,100,66,.22), transparent 65%);
 }
 .home-page.dark .home-hero,
