@@ -30,10 +30,7 @@ export default {
                     <div><strong>Level Password</strong><span>{{ level.password || 'Free Copy' }}</span></div>
                     <div><strong>Level ID</strong><span>{{ level.id || 'Unknown' }}</span></div>
                     <div><strong>Level Length</strong><span>{{ level.length || 'Not provided' }}</span></div>
-                    <div><strong>Object Count</strong><span>{{ level.objects || 'Not provided' }}</span></div>
-                    <div><strong>In-Game Difficulty</strong><span>{{ level.difficulty || 'Not provided' }}</span></div>
                     <div><strong>Created In</strong><span>{{ level.version || 'Not provided' }}</span></div>
-                    <div class="wide"><strong>Newgrounds Song</strong><span>{{ level.song || 'Not provided' }}</span></div>
                     <div><strong>ZCL Placement</strong><span>#{{ rank }}</span></div>
                     <div><strong>Qualifying Percentage</strong><span>{{ level.percentToQualify }}%</span></div>
                 </div>
