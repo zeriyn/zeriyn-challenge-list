@@ -1,12 +1,16 @@
-/* Pointercrate-inspired ZCL landing page */
+/* Landing page follows the same evergreen winter palette as the rest of ZCL. */
 .home-page {
     position: relative;
     display: block;
     min-height: 100%;
     overflow: hidden;
-    background: #101820;
-    color: #e9edf2;
     isolation: isolate;
+    background-color: var(--color-background);
+    color: var(--color-on-background);
+    background-image:
+        radial-gradient(circle, rgba(255,255,255,.72) 0 1px, transparent 2px),
+        radial-gradient(ellipse at 50% 0, rgba(183,218,192,.18), transparent 65%);
+    background-size: 73px 91px, auto;
 }
 .home-page::before,
 .home-page::after {
@@ -15,14 +19,14 @@
     z-index: -1;
     top: 4rem;
     bottom: 0;
-    width: clamp(4rem, 12vw, 12rem);
+    width: clamp(3rem, 9vw, 9rem);
     pointer-events: none;
-    opacity: .95;
-    background-color: #087eb8;
+    opacity: .72;
+    background-color: #155b3b;
     background-image:
-        linear-gradient(90deg, transparent 48%, rgba(4, 35, 59, .18) 49% 51%, transparent 52%),
-        repeating-linear-gradient(0deg, transparent 0 58px, rgba(3, 42, 68, .22) 59px 61px, transparent 62px 120px),
-        repeating-linear-gradient(90deg, #087eb8 0 42px, #075d8d 43px 84px, #159edb 85px 126px, #0b4770 127px 168px);
+        linear-gradient(135deg, transparent 42%, rgba(184,145,69,.38) 43% 45%, transparent 46%),
+        repeating-linear-gradient(0deg, transparent 0 58px, rgba(184,145,69,.18) 59px 61px, transparent 62px 120px),
+        repeating-linear-gradient(90deg, #155b3b 0 42px, #0f432c 43px 84px, #23764e 85px 126px, #123d2b 127px 168px);
     mask-image: repeating-linear-gradient(0deg, #000 0 100px, transparent 101px 112px);
 }
 .home-page::before { left: 0; }
@@ -33,86 +37,57 @@
     margin: 0 auto;
     padding: 3rem clamp(1.5rem, 7vw, 7rem) 2.5rem;
     box-sizing: border-box;
-    background: #101820;
+    background: var(--color-background);
 }
 .home-hero-inner { max-width: 58rem; margin: 0 auto; }
 .home-eyebrow {
     margin: 0 0 .8rem;
-    color: #159ddd;
+    color: #a92e35;
     font-size: .76rem;
     font-weight: 700;
     letter-spacing: .16em;
 }
 .home-hero h1 {
     margin: 0;
-    color: #f1f3f5;
+    color: var(--color-on-background);
     font-size: clamp(2.6rem, 6vw, 4.2rem);
     line-height: 1.08;
     letter-spacing: -.055em;
 }
 .home-hero h2 { margin: 1rem 0 .5rem; font-size: clamp(1.25rem, 2.4vw, 1.75rem); }
-.home-intro { max-width: 42rem; margin: 0; color: #c5cdd5; font-weight: 500; line-height: 1.6; }
+.home-intro { max-width: 42rem; margin: 0; color: var(--color-on-background); opacity: .78; font-weight: 500; line-height: 1.6; }
 .home-primary-button {
     display: inline-flex;
     align-items: center;
     gap: 1.2rem;
     margin-top: 1.6rem;
     padding: .95rem 1.2rem;
-    background: #0787c7;
-    color: white;
+    background: #a92e35;
+    color: #fff;
     text-decoration: none;
     transition: background .15s, transform .15s;
 }
-.home-primary-button:hover { background: #0b9bdf; transform: translateY(-2px); }
+.home-primary-button:hover { background: #84232a; transform: translateY(-2px); }
 .home-shortcuts { display: flex; flex-wrap: wrap; gap: clamp(1.2rem, 4vw, 3.8rem); margin-top: 2rem; }
-.home-shortcuts a { min-width: 7rem; display: grid; gap: .2rem; color: #e8edf2; text-decoration: none; }
-.home-shortcut-icon { color: #159ddd; font-size: 1.7rem; line-height: 1.2; }
+.home-shortcuts a { min-width: 7rem; display: grid; gap: .2rem; color: var(--color-on-background); text-decoration: none; }
+.home-shortcut-icon { color: #a92e35; font-size: 1.7rem; line-height: 1.2; }
 .home-shortcuts strong { font-size: .95rem; }
-.home-shortcuts small { color: #9daab5; font-size: .75rem; font-weight: 500; }
-.home-stat-strip,
-.home-bottom-strip {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: clamp(1.5rem, 8vw, 7rem);
-    padding: .85rem 1rem;
-    background: #087fbd;
-    color: #fff;
-    text-align: center;
+.home-shortcuts small { color: var(--color-on-background); opacity: .68; font-size: .75rem; font-weight: 500; }
+.home-page.dark,
+main.home-page.dark {
+    background-color: var(--color-background);
+    color: var(--color-on-background);
+    background-image:
+        radial-gradient(circle, rgba(220,241,228,.42) 0 1px, transparent 2px),
+        radial-gradient(ellipse at 50% 0, rgba(38,100,66,.22), transparent 65%);
 }
-.home-stat-strip div { display: grid; gap: .1rem; }
-.home-stat-strip strong, .home-bottom-strip { font-size: .9rem; }
-.home-stat-strip span { font-size: .75rem; opacity: .88; font-weight: 500; }
-.home-github-section {
-    width: min(100% - 2rem, 76rem);
-    min-height: 15rem;
-    margin: 0 auto;
-    padding: 3rem clamp(1.5rem, 7vw, 7rem);
-    box-sizing: border-box;
-    display: grid;
-    grid-template-columns: minmax(12rem, .8fr) minmax(18rem, 1.2fr);
-    align-items: center;
-    gap: 2rem;
-    background: #101820;
-}
-.home-github-action { display: flex; justify-content: center; }
-.home-github-action a {
-    display: inline-block;
-    padding: 1rem 1.2rem;
-    background: #0787c7;
-    color: white;
-    text-decoration: none;
-}
-.home-github-copy { text-align: right; }
-.home-github-copy h2 { margin: .2rem 0 .7rem; font-size: 1.65rem; }
-.home-github-copy p:not(.home-eyebrow) { color: #c5cdd5; font-weight: 500; line-height: 1.55; }
-.home-github-copy > a { color: #27a9e8; text-decoration: none; }
-.home-bottom-strip { margin-top: 0; font-weight: 700; }
+.home-page.dark .home-hero { background: var(--color-background); }
+.home-page.dark .home-eyebrow,
+.home-page.dark .home-shortcut-icon { color: #d46a70; }
+.home-page.dark .home-primary-button { background: #a92e35; color: #fff; }
+.home-page.dark .home-primary-button:hover { background: #84232a; }
 @media (max-width: 680px) {
-    .home-page::before, .home-page::after { width: 1.1rem; opacity: .45; }
-    .home-hero, .home-github-section { width: 100%; padding-inline: 2rem; }
+    .home-page::before, .home-page::after { width: 1rem; opacity: .35; }
+    .home-hero { width: 100%; padding-inline: 2rem; }
     .home-shortcuts { gap: 1.2rem 1.8rem; }
-    .home-github-section { grid-template-columns: 1fr; }
-    .home-github-copy { text-align: left; }
-    .home-stat-strip { gap: 1rem 2rem; }
 }
