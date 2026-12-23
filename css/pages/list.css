@@ -230,3 +230,102 @@
     .level-detail-stats .wide { grid-column:1/-1; }
     .level-detail-heading h1 { font-size:2rem; }
 }
+
+
+/* Remove light page gutters around the dark-mode app and enlarge level layouts. */
+body {
+    background-color: #0b1712;
+    color: #edf5ef;
+}
+body:has(> header:not(.dark)) {
+    background-color: #f7faf7;
+    color: #17271f;
+}
+
+/* Wider ranking column and noticeably larger level cards/thumbnails. */
+.page-list-pointercrate {
+    width: min(100%, 92rem);
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    gap: 1.25rem;
+    padding: 2rem 1.25rem 3rem;
+}
+.pointercrate-level-list { gap: 1.25rem; }
+.pointercrate-level-card {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    min-height: 11rem;
+    gap: 1rem;
+    padding: 1.25rem;
+}
+.pointercrate-rank { font-size: 1.15rem; }
+.pointercrate-level-link { gap: 1.35rem; }
+.pointercrate-level-thumb {
+    flex-basis: 15rem;
+    width: 15rem;
+    height: 8.4rem;
+}
+.pointercrate-level-copy h2 { font-size: 1.65rem; line-height: 1.25; }
+.pointercrate-level-copy p { font-size: 1.05rem; }
+.pointercrate-level-copy small { font-size: .88rem; line-height: 1.5; }
+
+/* Detail view: remove the inherited global nav-header sizing from its title bar. */
+.page-level-detail {
+    width: min(calc(100% - 2rem), 76rem);
+    margin: 1.5rem auto 3rem;
+    gap: 1.25rem;
+}
+.level-detail-card, .level-position-history, .level-detail-records {
+    padding: clamp(1.5rem, 3.5vw, 3.25rem);
+}
+.page-level-detail .level-detail-heading {
+    display: flex;
+    width: 100%;
+    height: auto;
+    min-height: 5.5rem;
+    padding: .75rem 1.25rem;
+    margin: 0 0 1.25rem;
+    background-image: linear-gradient(105deg, #123d2b, #176044 55%, #123d2b);
+    border-bottom: 2px solid #b89145;
+    color: #fff;
+    grid-template-columns: none;
+}
+.page-level-detail .level-detail-heading h1 {
+    margin: 0;
+    font-size: clamp(2.5rem, 5vw, 4.2rem);
+    line-height: 1.15;
+}
+.level-detail-byline { margin: 1.25rem 0 .85rem; font-size: 1.15rem; }
+.level-detail-video,
+.level-detail-video-image {
+    width: 100%;
+    max-width: none;
+    margin: 1.75rem auto;
+}
+.level-detail-stats { gap: 1.4rem .9rem; margin-top: 1.75rem; }
+.level-detail-stats strong { font-size: 1rem; }
+.level-detail-stats span { font-size: 1.05rem; }
+.level-position-history summary { font-size: 1.8rem; padding: .5rem; }
+.level-detail-records h2 { font-size: 2rem; }
+
+@media (max-width: 850px) {
+    .page-list-pointercrate {
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr);
+        padding: 1.25rem .85rem 2rem;
+    }
+    .pointercrate-level-thumb {
+        flex-basis: 13rem;
+        width: 13rem;
+        height: 7.3rem;
+    }
+}
+@media (max-width: 560px) {
+    .pointercrate-level-card { min-height: 0; }
+    .pointercrate-level-thumb {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        flex-basis: auto;
+    }
+    .page-level-detail { width: calc(100% - 1rem); margin: .75rem auto 2rem; }
+    .page-level-detail .level-detail-heading { min-height: 4rem; }
+}
