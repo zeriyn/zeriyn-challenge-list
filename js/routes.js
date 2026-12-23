@@ -6,9 +6,11 @@ import Admin from './pages/Admin.js';
 import Account from './pages/Account.js';
 import Profile from './pages/Profile.js';
 import Opinions from './pages/Opinions.js';
+import Level from './pages/Level.js';
 
 export default [
     { path: '/', component: List },
+    { path: '/level/:id', component: Level },
     { path: '/leaderboard', component: Leaderboard },
     { path: '/roulette', component: Roulette },
     { path: '/opinions', component: Opinions },
