@@ -67,6 +67,7 @@ export default {
             verifier: '',
             verification_url: '',
             percent_to_qualify: '',
+            level_length: '',
             requested_placement: '',
             password: '',
             notes: '',
@@ -320,6 +321,11 @@ export default {
                     </label>
 
                     <label>
+                        Level Length
+                        <input v-model.trim="level.level_length" type="text" maxlength="50" placeholder="e.g. 28 seconds or 2m:45s" required />
+                    </label>
+
+                    <label>
                         Requested List Placement
                         <input
                             v-model="level.requested_placement"
@@ -517,6 +523,11 @@ export default {
 
             const qualify = Number(this.level.percent_to_qualify);
             const requestedPlacement = Number(this.level.requested_placement);
+            if (!String(this.level.level_length || '').trim()) {
+                this.message = 'Please enter the level length.';
+                this.isError = true;
+                return;
+            }
 
             if (!Number.isInteger(requestedPlacement) || requestedPlacement < 1) {
                 this.message = 'Requested placement must be a whole number of 1 or higher.';
@@ -556,6 +567,7 @@ export default {
                         verification_url: verificationUrl,
                         raw_footage_path: rawFootagePath,
                         percent_to_qualify: qualify,
+                        level_length: this.level.level_length.trim(),
                         requested_placement: requestedPlacement,
                         password: this.level.password || null,
                         notes: this.level.notes || null,
@@ -577,6 +589,7 @@ export default {
                     verifier: '',
                     verification_url: '',
                     percent_to_qualify: '',
+                    level_length: '',
                     requested_placement: '',
                     password: '',
                     notes: '',
