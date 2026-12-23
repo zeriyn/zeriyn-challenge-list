@@ -551,3 +551,19 @@
 .opinion-entry{padding:.9rem 0;border-top:1px solid #88888833}
 .opinion-entry p{margin:.25rem 0;line-height:1.55;overflow-wrap:anywhere}
 .opinion-entry small{display:inline-block;margin-top:.35rem;opacity:.6}
+
+
+/* Owner-only staff activity audit details */
+.admin-audit-json {
+    max-width: 520px;
+    max-height: 320px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 0.8rem;
+    margin-top: 0.6rem;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.22);
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
