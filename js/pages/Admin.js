@@ -192,6 +192,7 @@ export default {
                                     <div><dt>Creators</dt><dd>{{ item.creators || 'Not provided' }}</dd></div>
                                     <div><dt>Verifier</dt><dd>{{ item.verifier }}</dd></div>
                                     <div><dt>Qualifying Percentage</dt><dd>{{ item.percent_to_qualify }}%</dd></div>
+                                    <div><dt>Level Length</dt><dd>{{ item.level_length || 'Not provided' }}</dd></div>
                                     <div><dt>Requested Placement</dt><dd>{{ item.requested_placement || 'Not specified' }}</dd></div>
                                     <label class="admin-placement-field">
                                         Your placement opinion
