@@ -5,11 +5,9 @@
     min-height: 100%;
     overflow: hidden;
     isolation: isolate;
-    background-color: var(--color-background);
+    background-color: #155b3b;
     color: var(--color-on-background);
-    background-image:
-        radial-gradient(ellipse at 50% 0, rgba(183,218,192,.18), transparent 65%);
-    background-size: 73px 91px, auto;
+    background-image: none;
 }
 .home-page::before,
 .home-page::after {
@@ -119,8 +117,8 @@
 main.home-page.dark {
     background-color: var(--color-background);
     color: var(--color-on-background);
-    background-image:
-        radial-gradient(ellipse at 50% 0, rgba(38,100,66,.22), transparent 65%);
+    background-image: none;
+    background-color: #0b1712;
 }
 .home-page.dark .home-hero,
 .home-page.dark .home-social-section { background: var(--color-background); }
