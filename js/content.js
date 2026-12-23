@@ -28,7 +28,7 @@ export async function fetchStaticList() {
 async function fetchApprovedSubmissions() {
     const [levelResult, recordResult] = await Promise.all([
         supabase.from('level_submissions')
-            .select('id, level_name, level_id, author, creators, verifier, verification_url, percent_to_qualify, password, submitted_at, removed_from_list')
+            .select('id, level_name, level_id, author, creators, verifier, verification_url, percent_to_qualify, level_length, password, submitted_at, removed_from_list')
             .eq('status', 'approved')
             .eq('removed_from_list', false)
             .order('submitted_at', { ascending: true }),
@@ -120,6 +120,7 @@ export async function fetchList() {
                 creators: Array.isArray(submitted.creators) ? submitted.creators : String(submitted.creators || '').split(',').map((v) => v.trim()).filter(Boolean),
                 verifier: submitted.verifier || '',
                 verification: submitted.verification_url || '',
+                length: submitted.level_length || '',
                 percentToQualify: Number(submitted.percent_to_qualify || 100),
                 password: submitted.password || '',
                 path: 'approved-' + submitted.id,
