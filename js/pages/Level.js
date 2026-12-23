@@ -7,8 +7,8 @@ function isDirectVideo(url) {
     if (!url) return false;
     try {
         const path = new URL(url, window.location.href).pathname.toLowerCase();
-        return /\\.(mp4|webm|ogg|mov|m4v)$/.test(path);
-    } catch { return /\\.(mp4|webm|ogg|mov|m4v)(?:[?#]|$)/i.test(String(url)); }
+        return /\.(mp4|webm|ogg|mov|m4v)$/.test(path);
+    } catch { return /\.(mp4|webm|ogg|mov|m4v)(?:[?#]|$)/i.test(String(url)); }
 }
 
 function videoThumbnail(level) {
