@@ -1,16 +1,8 @@
 export default {
     data() {
         return {
-            // Only ZCL placement and movement events belong here. No AREDL data.
+            // ZCL-only placement and movement updates. Add new dated groups here.
             changelog: [],
-                },
-                {
-                    date: '12/20/2026',
-                    entries: [
-                        'Astral Divinity was lowered from #611 to #616, above Static Ignition and below Glitched Memories.',
-                    ],
-                },
-            ],
         };
     },
     template: `
@@ -46,7 +38,7 @@ export default {
                                 </ul>
                             </article>
                         </template>
-                        <p v-else class="home-changelog-empty">No level placements or movements have been posted yet.</p>
+                        <p v-else class="home-changelog-empty">No ZCL level placements or movements have been posted yet.</p>
                     </div>
                 </div>
             </section>
