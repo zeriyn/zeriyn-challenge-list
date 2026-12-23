@@ -54,7 +54,7 @@ async function uploadZclFile(file, folder) {
 
 const emptyLevel = () => ({
     id: null, rank: 1, name: '', level_id: '', author: '', creators: '',
-    verifier: '', verification_url: '',
+    verifier: '', verification_url: '', thumbnail_url: '',
     percent_to_qualify: 100, password: '', is_legacy: false,
 });
 
@@ -84,6 +84,7 @@ export default {
         listImported: false,
         levelDraft: emptyLevel(),
         verificationFile: null,
+        thumbnailFile: null,
         recordFile: null,
         editingLevel: false,
         records: [],
@@ -233,6 +234,8 @@ export default {
                                 <label v-if="!editingLevel">Placement<input v-model.number="levelDraft.rank" type="number" min="1" :max="levels.length + 1" step="1" required /><small>Choose where this level should appear in the list.</small></label>
                                 <label>Qualifying Percentage<input v-model.number="levelDraft.percent_to_qualify" type="number" min="0" max="100" step="0.01" required /></label>
                                 <label>Verification Video URL (optional)<input v-model.trim="levelDraft.verification_url" type="url" placeholder="Or upload a video below" /></label>\n                                <label>Verification Video File (optional)<input type="file" accept="video/*" @change="verificationFile = $event.target.files[0] || null" /><small>Upload a video instead of using a link (max 100 MB).</small></label>
+                                <label>Thumbnail Image URL (optional)<input v-model.trim="levelDraft.thumbnail_url" type="url" placeholder="Or upload an image below" /></label>
+                                <label>Thumbnail Image File (optional)<input type="file" accept="image/*" @change="thumbnailFile = $event.target.files[0] || null" /><small>Upload a custom level thumbnail (max 10 MB). This overrides the video thumbnail.</small></label>
                                 <label>Password<input v-model.trim="levelDraft.password" maxlength="100" /></label>
                             </div>
                             <label class="admin-inline-check"><input v-model="levelDraft.is_legacy" type="checkbox" /> Mark as Legacy</label>
@@ -951,6 +954,7 @@ export default {
         cancelLevelEdit() {
             this.editingLevel = false;
             this.verificationFile = null;
+            this.thumbnailFile = null;
             this.levelDraft = { ...emptyLevel(), rank: this.levels.length + 1 };
         },
 
@@ -964,6 +968,12 @@ export default {
                 if (!this.levelDraft.verification_url.trim() && !this.verificationFile) throw new Error('Add a verification video link or upload a video file.');
                 let verificationUrl = this.levelDraft.verification_url.trim();
                 if (this.verificationFile) verificationUrl = await uploadZclFile(this.verificationFile, 'staff/verifications/' + this.session.user.id);
+                let thumbnailUrl = String(this.levelDraft.thumbnail_url || '').trim();
+                if (this.thumbnailFile) {
+                    if (!this.thumbnailFile.type.startsWith('image/')) throw new Error('Choose an image file for the level thumbnail.');
+                    if (this.thumbnailFile.size > 10 * 1024 * 1024) throw new Error('Level thumbnails must be 10 MB or smaller.');
+                    thumbnailUrl = await uploadZclFile(this.thumbnailFile, 'staff/thumbnails/' + this.session.user.id);
+                }
                 const payload = {
                     name: this.levelDraft.name,
                     level_id: String(this.levelDraft.level_id),
@@ -971,6 +981,7 @@ export default {
                     creators: this.levelDraft.creators.split(',').map((name) => name.trim()).filter(Boolean),
                     verifier: this.levelDraft.verifier || '',
                     verification_url: verificationUrl,
+                    thumbnail_url: thumbnailUrl,
                     percent_to_qualify: Number(this.levelDraft.percent_to_qualify),
                     password: this.levelDraft.password || '',
                     is_legacy: Boolean(this.levelDraft.is_legacy),
