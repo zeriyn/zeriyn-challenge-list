@@ -1,13 +1,8 @@
 export default {
     data() {
         return {
-            changelog: [
-                {
-                    date: '12/21/2026',
-                    entries: [
-                        'MELTDOWN was raised from #1493 to #1480, above The Flawless and below Schizophrenia.',
-                        'Silverstone Hills was lowered from #1332 to #1356, above Red World Rebirth and below ILOVECYAN.',
-                    ],
+            // Only ZCL placement and movement events belong here. No AREDL data.
+            changelog: [],
                 },
                 {
                     date: '12/20/2026',
