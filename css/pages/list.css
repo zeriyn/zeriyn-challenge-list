@@ -329,3 +329,118 @@ body:has(> header:not(.dark)) {
     .page-level-detail { width: calc(100% - 1rem); margin: .75rem auto 2rem; }
     .page-level-detail .level-detail-heading { min-height: 4rem; }
 }
+
+
+/* Mobile layout refinements: keep ranking cards and level details inside the viewport. */
+@media (max-width: 700px) {
+    .page-list-pointercrate {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 100%;
+        padding: .85rem .65rem 1.5rem;
+        gap: 1rem;
+    }
+    .page-list-pointercrate .list-container,
+    .page-list-pointercrate .meta-container {
+        width: 100%;
+        min-width: 0;
+    }
+    .pointercrate-level-list { gap: .75rem; }
+    .pointercrate-level-card {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        grid-template-columns: 2rem minmax(0, 1fr);
+        gap: .55rem;
+        padding: .7rem;
+    }
+    .pointercrate-level-link {
+        width: 100%;
+        min-width: 0;
+        flex-direction: row;
+        align-items: center;
+        gap: .7rem;
+    }
+    .pointercrate-level-thumb {
+        flex: 0 0 clamp(6.5rem, 32vw, 9rem);
+        width: clamp(6.5rem, 32vw, 9rem);
+        height: clamp(4.2rem, 20vw, 5.6rem);
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+    }
+    .pointercrate-level-copy { flex: 1 1 auto; min-width: 0; }
+    .pointercrate-level-copy h2 {
+        font-size: clamp(1rem, 4vw, 1.25rem);
+        overflow-wrap: anywhere;
+    }
+    .pointercrate-level-copy p { font-size: .82rem; overflow-wrap: anywhere; }
+    .pointercrate-level-copy small { font-size: .72rem; overflow-wrap: anywhere; }
+    .page-list-pointercrate .meta { padding: 1rem; }
+    .page-level-detail {
+        box-sizing: border-box;
+        width: calc(100% - 1rem);
+        max-width: 100%;
+        margin: .65rem auto 1.5rem;
+        gap: .8rem;
+    }
+    .level-detail-card,
+    .level-position-history,
+    .level-detail-records {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        padding: 1rem;
+    }
+    .page-level-detail .level-detail-heading {
+        min-height: 3.5rem;
+        padding: .55rem .7rem;
+        gap: .5rem;
+        flex-wrap: wrap;
+    }
+    .page-level-detail .level-detail-heading h1 {
+        font-size: clamp(1.65rem, 7vw, 2.5rem);
+        overflow-wrap: anywhere;
+    }
+    .page-level-detail .level-next { font-size: 2rem; }
+    .level-detail-byline { font-size: .95rem; overflow-wrap: anywhere; }
+    .level-detail-quote { font-size: .95rem; overflow-wrap: anywhere; }
+    .level-detail-video,
+    .level-detail-video-image {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        margin: 1rem auto;
+    }
+    .level-detail-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem .5rem;
+    }
+    .level-detail-stats strong,
+    .level-detail-stats span { font-size: .82rem; overflow-wrap: anywhere; }
+    .level-detail-records .records {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+    .level-position-history summary { font-size: 1.25rem; }
+}
+@media (max-width: 420px) {
+    .pointercrate-level-card {
+        grid-template-columns: 1.65rem minmax(0, 1fr);
+        gap: .4rem;
+        padding: .55rem;
+    }
+    .pointercrate-rank { font-size: .85rem; }
+    .pointercrate-level-link { gap: .5rem; }
+    .pointercrate-level-thumb {
+        flex-basis: 6rem;
+        width: 6rem;
+        height: 3.8rem;
+    }
+    .pointercrate-level-copy h2 { font-size: .95rem; }
+    .pointercrate-level-copy p { font-size: .74rem; }
+    .pointercrate-level-copy small { font-size: .66rem; }
+    .level-detail-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
