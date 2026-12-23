@@ -55,6 +55,7 @@ async function uploadZclFile(file, folder) {
 const emptyLevel = () => ({
     id: null, rank: 1, name: '', level_id: '', author: '', creators: '',
     percent_to_qualify: 100, password: '', is_legacy: false,
+    verification_url: '', thumbnail_url: '', quote: '', level_length: '', verifier: '',
 });
 
 const emptyRecord = () => ({
@@ -967,8 +968,9 @@ export default {
             }
             this.busy = true;
             try {
-                if (!this.levelDraft.verification_url.trim() && !this.verificationFile) throw new Error('Add a verification video link or upload a video file.');
-                let verificationUrl = this.levelDraft.verification_url.trim();
+                const verificationInput = String(this.levelDraft.verification_url || '').trim();
+                if (!verificationInput && !this.verificationFile) throw new Error('Add a verification video link or upload a video file.');
+                let verificationUrl = verificationInput;
                 if (this.verificationFile) verificationUrl = await uploadZclFile(this.verificationFile, 'staff/verifications/' + this.session.user.id);
                 let thumbnailUrl = String(this.levelDraft.thumbnail_url || '').trim();
                 if (this.thumbnailFile) {
@@ -977,15 +979,15 @@ export default {
                     thumbnailUrl = await uploadZclFile(this.thumbnailFile, 'staff/thumbnails/' + this.session.user.id);
                 }
                 const payload = {
-                    name: this.levelDraft.name,
-                    level_id: String(this.levelDraft.level_id),
-                    author: this.levelDraft.author || '',
-                    creators: this.levelDraft.creators.split(',').map((name) => name.trim()).filter(Boolean),
-                    verifier: this.levelDraft.verifier || '',
+                    name: String(this.levelDraft.name || '').trim(),
+                    level_id: String(this.levelDraft.level_id || '').trim(),
+                    author: String(this.levelDraft.author || '').trim(),
+                    creators: String(this.levelDraft.creators || '').split(',').map((name) => name.trim()).filter(Boolean),
+                    verifier: String(this.levelDraft.verifier || '').trim(),
                     verification_url: verificationUrl,
                     thumbnail_url: thumbnailUrl,
-                    quote: this.levelDraft.quote || '',
-                    level_length: this.levelDraft.level_length || '',
+                    quote: String(this.levelDraft.quote || '').trim(),
+                    level_length: String(this.levelDraft.level_length || '').trim(),
                     percent_to_qualify: Number(this.levelDraft.percent_to_qualify),
                     password: this.levelDraft.password || '',
                     is_legacy: Boolean(this.levelDraft.is_legacy),
